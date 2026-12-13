@@ -208,6 +208,9 @@ body{position:fixed;inset:0;width:100%;margin:0;padding:0!important;display:bloc
 }
 
 
+
+.av{display:inline-block;flex:0 0 auto;border-radius:50%;overflow:hidden;object-fit:cover;background:#26262c;vertical-align:middle}
+.av svg{width:100%;height:100%;display:block}
 /* ===== Posuvník a kroky ===== */
 input[type="range"].rng{-webkit-appearance:none;appearance:none;height:12px;width:auto;border-radius:999px;outline:none;background:linear-gradient(to right,#10b981 var(--p,25%),#27272C var(--p,25%));touch-action:pan-y}
 input[type="range"].rng::-webkit-slider-thumb{-webkit-appearance:none;width:34px;height:34px;border-radius:50%;background:#fff;border:4px solid #10b981;box-shadow:0 2px 10px rgba(0,0,0,.6)}
@@ -746,14 +749,15 @@ input[type="range"].rng::-moz-range-thumb{width:28px;height:28px;border-radius:5
 const KEY='turnajpro-v1';
 const NAMES='Lukáš Haraslín,Dávid Ďuriš,Marek Hamšík,Samuel Káčer,Jakub Kadák,Adam Obert,Martin Regáli,Peter Pekarík,Róbert Boženík,Tomáš Suslov,Filip Hlohovský,Juraj Kucka'.split(','),RT=[5,5,5,4,4,4,4,3,4,5,3,4];
 const fresh=()=>({tab:'tournaments',sub:'matches',fmt:'Skupiny + Play-off',stat:'goals',nt:3,rules:{dur:15,winPts:3,drawPts:1,adv:2,groups:2,pen:true},players:NAMES.map((n,i)=>({id:i+1,name:n,rating:RT[i],goals:0,assists:0,cards:0,team:-1})),teams:[],groups:[],m:[],ko:null});
-let S,cur=null;var APPREADY=false,finBusy=false,shBusy=false;
+let S,cur=null;var APPREADY=false,finBusy=false,shBusy=false,HJ=new Map(),SYNC=null,syncBusy=false,syncT=null;
+try{SYNC=JSON.parse(localStorage.getItem('turnajpro-sync'));if(!SYNC||!SYNC.url||!SYNC.code)SYNC=null}catch(e){SYNC=null}
 const ST=()=>S.rules.start==null?840:S.rules.start,hm=t=>{t=((t%1440)+1440)%1440;return String(t/60|0).padStart(2,'0')+':'+String(t%60).padStart(2,'0')},pl=n=>n==1?'minúta':n>=2&&n<=4?'minúty':'minút';
 let G=null,inList=true,old=null;
 try{G=JSON.parse(localStorage.getItem('turnajpro-v2'))}catch(e){}
 let loaded=!!(G&&Array.isArray(G.list));
-if(!loaded){try{old=JSON.parse(localStorage.getItem(KEY))}catch(e){}loaded=!!old;G={cur:'t1',list:[{id:'t1',name:'Zimný Pohár 2026',created:Date.now(),data:old||fresh()}]}}
+if(!loaded){try{old=JSON.parse(localStorage.getItem(KEY))}catch(e){}loaded=!!old;G={cur:'t1',list:[{id:'t1',name:'Zimný Pohár 2026',created:Date.now(),data:old||fresh(),demo:!old}]}}
 {const t=G.list.find(x=>x.id===G.cur);if(!t)G.cur=null;S=t?t.data:fresh()}
-const $=id=>document.getElementById(id),save=()=>{try{const t=G.list.find(x=>x.id===G.cur);if(t)t.data=S;localStorage.setItem('turnajpro-v2',JSON.stringify(G))}catch(e){}};
+const $=id=>document.getElementById(id),save=()=>{try{const t=G.list.find(x=>x.id===G.cur);if(t){t.data=S;try{const h=h53(JSON.stringify([t.name,t.icon,S]));if(!HJ.has(t.id))HJ.set(t.id,h);else if(HJ.get(t.id)!==h){HJ.set(t.id,h);t.ts=Date.now();delete t.demo;syncHook()}}catch(e){}}localStorage.setItem('turnajpro-v2',JSON.stringify(G))}catch(e){}};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const note=t=>`<div class="surface-card rounded-2xl p-4 text-center text-xs text-[#8E8E93]">${t}</div>`;
@@ -834,16 +838,16 @@ function renderBracket(){const el=$('subview-bracket');updBFS();
 function renderGen(){$('tcountBox').innerHTML=[2,3,4,5,6,8].map(n=>`<button onclick="setGenTeamCount(${n})" class="w-8 h-7 rounded-lg text-xs font-bold ${n==S.nt?'bg-emerald-500 text-black':'bg-[#27272C] text-[#8E8E93]'}">${n}</button>`).join('');
  $('poolCountLabel').textContent=S.players.length;
  $('generatedTeamsContainer').innerHTML=!S.teams.length?note('Zatiaľ žiadne tímy. Klikni na Vygenerovať.'):S.teams.map((t,i)=>{const ps=S.players.filter(p=>p.team===i),avg=ps.length?(ps.reduce((a,p)=>a+p.rating,0)/ps.length).toFixed(1):'0.0';
-  return `<div class="surface-card rounded-2xl p-3.5 space-y-2.5"><div class="flex items-center justify-between pb-2 hairline-b"><div class="flex items-center gap-2 min-w-0"><span class="w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0"></span><input value="${esc(t.name)}" onchange="renameTeam(${i},this.value)" class="bg-transparent text-xs font-bold text-white outline-none w-28"><span class="text-[10px] text-[#8E8E93]">(${ps.length} hráči)</span></div><span class="text-[11px] font-bold text-amber-400">Ø ${avg} ★</span></div>${ps.map(p=>`<div class="flex items-center gap-1 text-xs py-0.5"><span class="text-white/90">${esc(p.name)}</span>${CB(p)}<span class="text-[10px] text-amber-400/80 ml-1">${p.rating}★</span></div>`).join('')}</div>`}).join('')}
+  return `<div class="surface-card rounded-2xl p-3.5 space-y-2.5"><div class="flex items-center justify-between pb-2 hairline-b"><div class="flex items-center gap-2 min-w-0"><span class="w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0"></span><input value="${esc(t.name)}" onchange="renameTeam(${i},this.value)" class="bg-transparent text-xs font-bold text-white outline-none w-28"><span class="text-[10px] text-[#8E8E93]">(${ps.length} hráči)</span></div><span class="text-[11px] font-bold text-amber-400">Ø ${avg} ★</span></div>${ps.map(p=>`<div class="flex items-center gap-1.5 text-xs py-0.5">${av(p,24)}<span class="text-white/90">${esc(p.name)}</span>${CB(p)}<span class="text-[10px] text-amber-400/80 ml-1">${p.rating}★</span></div>`).join('')}</div>`}).join('')}
 
 const SEL='bg-[#27272C] text-white text-xs font-medium px-2.5 py-2 rounded-lg border border-white/10 outline-none';
 function setStatsCategory(c){S.stat=c;renderStats();save()}
 function renderStats(){const c=S.stat,T=[['goals','Strelci'],['assists','Asistencie'],['cards','Karty']];
- $('subview-stats').innerHTML=`<div class="grid grid-cols-3 p-1 rounded-xl bg-[#18181B] border border-white/10">${T.map(([k,l])=>`<button onclick="setStatsCategory('${k}')" class="py-1.5 text-xs rounded-lg transition ${k===c?'font-semibold bg-[#27272C] text-white':'font-medium text-[#8E8E93]'}">${l}</button>`).join('')}</div><div class="text-[11px] text-[#8E8E93] flex justify-between px-0.5"><span>Hráč &amp; Tím</span><span>Rýchla úprava (+/-)</span></div>`+(!S.players.length?note('Zatiaľ žiadni hráči.'):[...S.players].sort((a,b)=>b[c]-a[c]).map((p,i)=>`<div class="surface-card rounded-xl px-3 py-2.5 flex items-center justify-between"><div class="flex items-center gap-2.5 min-w-0"><span class="w-5 text-xs font-bold ${i<3?'text-white':'text-[#8E8E93]'}">${i+1}.</span><div class="truncate"><div class="text-xs font-semibold text-white truncate">${esc(p.name)}</div><div class="text-[10px] text-[#8E8E93]">${pteam(p)}</div></div></div><div class="flex items-center gap-2 shrink-0"><button onclick="adjustPlayerStat(${p.id},-1)" class="w-7 h-7 rounded-lg bg-[#25252B] text-white/80 font-bold text-xs active:scale-90 transition">-</button><span class="w-6 text-center text-sm font-extrabold ${c==='cards'?'text-amber-400':'text-emerald-400'}">${p[c]}</span><button onclick="adjustPlayerStat(${p.id},1)" class="w-7 h-7 rounded-lg bg-[#25252B] text-white font-bold text-xs active:scale-90 transition">+</button></div></div>`).join(''))}
+ $('subview-stats').innerHTML=`<div class="grid grid-cols-3 p-1 rounded-xl bg-[#18181B] border border-white/10">${T.map(([k,l])=>`<button onclick="setStatsCategory('${k}')" class="py-1.5 text-xs rounded-lg transition ${k===c?'font-semibold bg-[#27272C] text-white':'font-medium text-[#8E8E93]'}">${l}</button>`).join('')}</div><div class="text-[11px] text-[#8E8E93] flex justify-between px-0.5"><span>Hráč &amp; Tím</span><span>Rýchla úprava (+/-)</span></div>`+(!S.players.length?note('Zatiaľ žiadni hráči.'):[...S.players].sort((a,b)=>b[c]-a[c]).map((p,i)=>`<div class="surface-card rounded-xl px-3 py-2.5 flex items-center justify-between"><div class="flex items-center gap-2.5 min-w-0"><span class="w-5 text-xs font-bold ${i<3?'text-white':'text-[#8E8E93]'}">${i+1}.</span>${av(p,30)}<div class="truncate"><div class="text-xs font-semibold text-white truncate">${esc(p.name)}</div><div class="text-[10px] text-[#8E8E93]">${pteam(p)}</div></div></div><div class="flex items-center gap-2 shrink-0"><button onclick="adjustPlayerStat(${p.id},-1)" class="w-7 h-7 rounded-lg bg-[#25252B] text-white/80 font-bold text-xs active:scale-90 transition">-</button><span class="w-6 text-center text-sm font-extrabold ${c==='cards'?'text-amber-400':'text-emerald-400'}">${p[c]}</span><button onclick="adjustPlayerStat(${p.id},1)" class="w-7 h-7 rounded-lg bg-[#25252B] text-white font-bold text-xs active:scale-90 transition">+</button></div></div>`).join(''))}
 const tl=i=>S.teams[i]?esc((S.teams[i].name.trim().split(/\s+/).pop()[0]||'?').toUpperCase()):'–';
 const CB=p=>(S.caps||[]).includes(p.id)?'<span class="text-[9px] font-extrabold text-amber-400 border border-amber-400/50 rounded px-1 ml-1.5 align-middle">C</span>':'';
 const pick=(lb,cls,fn,id,opts)=>`<div class="relative shrink-0"><div class="min-w-[30px] h-7 px-1.5 rounded-lg bg-[#27272C] text-[11px] font-bold flex items-center justify-center pointer-events-none ${cls}">${lb}</div><select onchange="${fn}(${id},this.value)" class="absolute inset-0 w-full h-full opacity-0">${opts}</select></div>`;
-function renderPlayers(){$('playersSection').innerHTML=`<div class="flex items-center justify-between px-0.5 pt-2"><span class="text-xs font-semibold text-white">Hráči (${S.players.length})</span><button onclick="openAddPlayerModal()" class="px-3 py-1.5 rounded-full bg-white text-black text-xs font-bold flex items-center gap-1 active:scale-95 transition"><span>+</span> Pridať hráča</button></div><div class="text-[10px] text-[#8E8E93] px-0.5">Podrž prst na hráčovi a posuň ho vyššie alebo nižšie. Dvojitým ťukom upravíš meno.</div>`+(!S.players.length?note('Zatiaľ žiadni hráči. Pridaj prvého tlačidlom hore.'):'<div id="plRows" class="space-y-2">'+S.players.map(p=>`<div data-pid="${p.id}" class="surface-card rounded-xl pl-3 pr-2 py-2 flex items-center gap-1.5 select-none"><div class="flex-1 min-w-0 truncate text-xs font-semibold text-white">${esc(p.name)}${CB(p)}</div>${pick(tl(p.team),'text-white','setPTeam',p.id,`<option value="-1" ${p.team<0?'selected':''}>Bez tímu</option>`+S.teams.map((t,i)=>`<option value="${i}" ${p.team===i?'selected':''}>${esc(t.name)}</option>`).join(''))}${pick(p.rating+'★','text-amber-400','setRating',p.id,[5,4,3,2,1].map(n=>`<option value="${n}" ${p.rating===n?'selected':''}>${n} ★</option>`).join(''))}<button onclick="delPlayer(${p.id})" class="w-7 h-7 shrink-0 rounded-lg bg-[#25252B] text-rose-400 font-bold text-xs active:scale-90">✕</button></div>`).join('')+'</div>')}
+function renderPlayers(){$('playersSection').innerHTML=`<div class="flex items-center justify-between px-0.5 pt-2"><span class="text-xs font-semibold text-white">Hráči (${S.players.length})</span><button onclick="openAddPlayerModal()" class="px-3 py-1.5 rounded-full bg-white text-black text-xs font-bold flex items-center gap-1 active:scale-95 transition"><span>+</span> Pridať hráča</button></div><div class="text-[10px] text-[#8E8E93] px-0.5">Podrž prst na hráčovi a posuň ho vyššie alebo nižšie. Dvojitým ťukom upravíš meno.</div>`+(!S.players.length?note('Zatiaľ žiadni hráči. Pridaj prvého tlačidlom hore.'):'<div id="plRows" class="space-y-2">'+S.players.map(p=>`<div data-pid="${p.id}" class="surface-card rounded-xl pl-3 pr-2 py-2 flex items-center gap-1.5 select-none"><button onclick="openAvatar(${p.id})" class="shrink-0 mr-1" aria-label="Avatar">${av(p,36)}</button><div class="flex-1 min-w-0 truncate text-xs font-semibold text-white">${esc(p.name)}${CB(p)}</div>${pick(tl(p.team),'text-white','setPTeam',p.id,`<option value="-1" ${p.team<0?'selected':''}>Bez tímu</option>`+S.teams.map((t,i)=>`<option value="${i}" ${p.team===i?'selected':''}>${esc(t.name)}</option>`).join(''))}${pick(p.rating+'★','text-amber-400','setRating',p.id,[5,4,3,2,1].map(n=>`<option value="${n}" ${p.rating===n?'selected':''}>${n} ★</option>`).join(''))}<button onclick="delPlayer(${p.id})" class="w-7 h-7 shrink-0 rounded-lg bg-[#25252B] text-rose-400 font-bold text-xs active:scale-90">✕</button></div>`).join('')+'</div>')}
 function setGenTab(t){S.gtab=t;renderGenTab();save()}
 function renderGenTab(){const t=S.gtab||'teams',L={teams:'Tímy ('+S.teams.length+')',players:'Hráči ('+S.players.length+')',draft:'Voľby'};
  $('gen-teams').classList.toggle('hidden',t!=='teams');$('playersSection').classList.toggle('hidden',t!=='players');$('draftSection').classList.toggle('hidden',t!=='draft');
@@ -867,12 +871,12 @@ function closeTournament(){save();inList=true;switchMainTab('tournaments');rende
 function renameTournament(v){const t=curT();if(t){t.name=v.trim().slice(0,40)||'Turnaj';renderAll()}}
 function closeNewT(){sheet('newTBackdrop','newTSheet',0)}
 function newTournament(){newIcon=0;$('newTIcons').innerHTML=iconGrid(0,'pickNewIcon');$('newTName').value='';sheet('newTBackdrop','newTSheet',1)}
-function confirmNewTournament(){const f=fresh();if(G.cur)f.players=S.players.map(p=>({id:p.id,name:p.name,rating:p.rating,goals:0,assists:0,cards:0,team:-1}));
- f.gtab='teams';const t={id:'t'+Date.now(),name:$('newTName').value.trim().slice(0,40)||'Nový turnaj',created:Date.now(),icon:newIcon,data:f};
- save();G.list.unshift(t);closeNewT();openTournament(t.id);toast('Turnaj vytvorený')}
+function confirmNewTournament(){const f=fresh();if(G.cur)f.players=S.players.map(p=>({id:p.id,name:p.name,rating:p.rating,goals:0,assists:0,cards:0,team:-1,av:p.av,photo:p.photo}));
+ f.gtab='teams';const t={id:'t'+Date.now(),name:$('newTName').value.trim().slice(0,40)||'Nový turnaj',created:Date.now(),ts:Date.now(),icon:newIcon,data:f};
+ save();G.list.unshift(t);syncHook();closeNewT();openTournament(t.id);toast('Turnaj vytvorený')}
 let pend=null;
 function delTournament(id){const tt=G.list.find(x=>x.id===id);if(tt&&tt.data.locked)return toast('Zamknutý turnaj sa nedá zmazať – najprv ho odomkni');if(pend!==id){pend=id;toast('Klikni znova pre zmazanie turnaja');setTimeout(()=>{if(pend===id)pend=null},3000);return}
- pend=null;G.list=G.list.filter(t=>t.id!==id);if(G.cur===id){G.cur=null;S=fresh()}save();renderList();toast('Turnaj zmazaný')}
+ pend=null;G.del=G.del||{};G.del[id]=Date.now();G.list=G.list.filter(t=>t.id!==id);syncHook();if(G.cur===id){G.cur=null;S=fresh()}save();renderList();toast('Turnaj zmazaný')}
 const pById=id=>S.players.find(p=>p.id===id);
 function delPlayer(id){S.players=S.players.filter(p=>p.id!==id);renderAll()}
 function setPTeam(id,v){pById(id).team=+v;renderAll()}
@@ -942,15 +946,18 @@ function renderPw(){const hint='<p class="text-[10px] text-[#8E8E93]">Heslo chr�
  M=(fn,l,r)=>`<button onclick="${fn}" class="w-full flex items-center justify-between px-3.5 py-3 rounded-xl bg-[#222227] text-white text-xs font-semibold active:scale-[0.99]"><span>${l}</span><span class="text-[10px] text-[#8E8E93] font-normal">${r||''}</span></button>`,
  lb=G.lastBackup?new Date(G.lastBackup).toLocaleDateString('sk-SK'):'nikdy';let h;
  if(pwMode==='unlock')h=head('Odomknúť turnaj')+I('pwIn','Heslo')+B('doUnlock','Odomknúť');
- else if(pwMode==='menu')h=head('Nastavenia')+M("openPw('settings')",'🔑 Heslo na odomknutie',G.pw?'nastavené':'nenastavené')+M("openPw('backup')",'💾 Záloha a obnova','posledná: '+lb)+M("openPw('share')",'📲 Zdieľať apku','QR kód');
+ else if(pwMode==='menu')h=head('Nastavenia')+M("openPw('settings')",'🔑 Heslo na odomknutie',G.pw?'nastavené':'nenastavené')+M("openPw('backup')",'💾 Záloha a obnova','posledná: '+lb)+M("openPw('sync')",'🔄 Synchronizácia zariadení',syncLabel())+M("openPw('share')",'📲 Zdieľať apku','QR kód');
  else if(pwMode==='backup')h=head('Záloha a obnova')+`<p class="text-[11px] text-[#8E8E93]">Posledná záloha: ${lb}. Obsahuje všetky turnaje, hráčov a štatistiky.</p>`+B('downloadBackup','💾 Stiahnuť zálohu (.json)')+M('copyBackup()','📋 Kopírovať zálohu ako text')+`<label class="w-full flex items-center justify-between px-3.5 py-3 rounded-xl bg-[#222227] text-white text-xs font-semibold cursor-pointer"><span>📂 Obnoviť zo súboru</span><input type="file" accept=".json,application/json" class="hidden" onchange="readBackup(this)"></label><textarea id="bkText" rows="3" placeholder="…alebo sem vlož text zálohy" class="w-full bg-[#222227] text-white text-[11px] px-3 py-2 rounded-xl border border-white/10 outline-none"></textarea>`+M("stageRestore(document.getElementById('bkText').value)",'Obnoviť z vloženého textu');
  else if(pwMode==='restore'){const n=pendingRestore.list.length;h=head(pendingRestore.share?'Zdieľané turnaje':'Obnoviť zálohu')+`<p class="text-[11px] text-[#8E8E93]">${pendingRestore.share?'Niekto s tebou zdieľa':'Záloha obsahuje'} ${n} ${n==1?'turnaj':n<5?'turnaje':'turnajov'}.</p>`+B('doRestore(1)','Pridať k existujúcim turnajom')+(pendingRestore.share?'':B('doRestore(0)','Nahradiť všetky moje dáta','bg-rose-500/90 text-white'))}
  else if(pwMode==='share'){const seg=(k,l)=>`<button onclick="setShMode('${k}')" class="py-1.5 text-xs rounded-lg transition ${shMode===k?'font-semibold bg-[#27272C] text-white shadow-sm':'font-medium text-[#8E8E93]'}">${l}</button>`;
   h=head('Zdieľať apku')+`<div class="grid grid-cols-2 p-1 rounded-xl bg-[#18181B] border border-white/10">${seg('app','Len apka')}${seg('hist','Apka + história')}</div><div><label class="text-[11px] text-[#8E8E93] block mb-1">Odkaz na apku</label><input id="shUrl" type="text" value="${esc(baseUrl())}" placeholder="https://…" onchange="G.appUrl=this.value.trim();save();renderPw()" class="w-full bg-[#222227] text-white text-[11px] px-3 py-2 rounded-xl border border-white/10 outline-none"></div><div id="shQR" class="text-center text-[11px] text-[#8E8E93]">Pripravujem…</div>`+B('shareNative','↗ Zdieľať…')+M('copyShare()','📋 Kopírovať odkaz')+(shMode==='hist'?M("openPw('backup')",'💾 Záloha súborom','.json'):'')+`<p class="text-[10px] text-[#8E8E93]">Odkaz s históriou obsahuje všetky turnaje a hráčov, nie heslo. Otvorí sa ako ponuka „pridať k existujúcim turnajom“. Funguje na vlastnej adrese apky (napr. GitHub Pages).</p>`}
- else if(pwMode==='editp'){const p=S.players.find(x=>x.id===editId);h=head('Upraviť hráča')+`<input id="epName" type="text" maxlength="40" value="${esc(p?p.name:'')}" onkeydown="if(event.key==='Enter')savePlayerName()" class="w-full bg-[#222227] text-white text-sm px-3 py-2.5 rounded-xl border border-white/10 outline-none focus:border-emerald-500">`+B('savePlayerName','Uložiť')}
+ else if(pwMode==='editp'){const p=S.players.find(x=>x.id===editId);h=head('Upraviť hráča')+`<input id="epName" type="text" maxlength="40" value="${esc(p?p.name:'')}" onkeydown="if(event.key==='Enter')savePlayerName()" class="w-full bg-[#222227] text-white text-sm px-3 py-2.5 rounded-xl border border-white/10 outline-none focus:border-emerald-500">`+M('openAvatar(editId)','🖼 Avatar / fotka hráča','')+B('savePlayerName','Uložiť')}
+ else if(pwMode==='avatar'){const p=pById(editId)||{id:0,name:''};h=head('Avatar hráča')+`<div class="flex items-center gap-3"><div class="shrink-0">${av(p,76)}</div><div class="min-w-0"><div class="text-sm font-bold text-white truncate">${esc(p.name)}</div><div class="text-[11px] text-[#8E8E93]">Vyber avatar futbalistu alebo nahraj fotku</div></div></div><div class="grid grid-cols-6 gap-2.5">${Array.from({length:12},(_,i)=>`<button onclick="setAv(${i})" class="rounded-full justify-self-center" style="${!p.photo&&((p.av!=null?p.av:p.id)%12)===i?'box-shadow:0 0 0 3px #34d399':''}">${av({av:i},46)}</button>`).join('')}</div><label class="w-full flex items-center justify-between px-3.5 py-3 rounded-xl bg-[#222227] text-white text-xs font-semibold cursor-pointer"><span>📷 Vybrať alebo odfotiť fotku</span><input type="file" accept="image/*" class="hidden" onchange="pickPhoto(this)"></label>`+(p.photo?M('delPhoto()','🗑 Odstrániť fotku'):'')+B('closePw','Hotovo')}
+ else if(pwMode==='sync')h=syncHTML(head,B,M);
+ else if(pwMode==='syncjoin'){const j=pendingSync||{};h=head('Pripojiť k synchronizácii')+`<p class="text-[11px] text-[#8E8E93]">Toto zariadenie sa pripojí ku kódu <b class="text-white">${esc(j.c||'')}</b>. Turnaje na tomto zariadení sa zlúčia s turnajmi v zdieľanej databáze.</p>`+B('joinSyncLink','Pripojiť')}
  else if(pwMode==='icon')h=head('Ikonka turnaja')+`<div class="grid grid-cols-7 gap-1.5">${iconGrid((curT()||{}).icon||0,'setTIcon')}</div>`;
  else h=head(G.pw?'Zmeniť heslo':'Nastaviť heslo')+(G.pw?I('pwOld','Aktuálne heslo'):'')+I('pwNew',G.pw?'Nové heslo (prázdne = zrušiť heslo)':'Nové heslo (aspoň 4 znaky)')+I('pwNew2','Nové heslo znova')+B('savePw',G.pw?'Uložiť zmenu':'Nastaviť heslo')+hint;
- $('pwBody').innerHTML=h;if(pwMode==='share')shareFill()}
+ $('pwBody').innerHTML=h;if(pwMode==='share')shareFill();if(pwMode==='sync'&&SYNC)syncFill()}
 function openPw(m){pwMode=m;renderPw();sheet('pwBackdrop','pwSheet',1)}
 function closePw(){sheet('pwBackdrop','pwSheet',0)}
 function savePw(){const o=G.pw?$('pwOld').value:'',n=$('pwNew').value,n2=$('pwNew2').value;
@@ -990,7 +997,7 @@ function readBackup(inp){const f=inp.files&&inp.files[0];if(!f)return;const r=ne
 function doRestore(merge){const d=pendingRestore;if(!d)return;save();
  if(merge){d.list.forEach((t,i)=>{if(G.list.some(x=>x.id===t.id))t.id='t'+Date.now()+i;G.list.push(t)});G.list.sort((a,b)=>b.created-a.created)}
  else{G.list=d.list;G.pw=d.pw||null;G.cur=d.cur&&G.list.some(t=>t.id===d.cur)?d.cur:null;const t=curT();S=t?t.data:fresh()}
- pendingRestore=null;inList=true;closePw();switchMainTab('tournaments');renderAll();toast(merge?'Turnaje pridané':'Dáta obnovené')}
+ G.list.forEach(t=>{t.ts=Date.now();delete t.demo});syncHook();pendingRestore=null;inList=true;closePw();switchMainTab('tournaments');renderAll();toast(merge?'Turnaje pridané':'Dáta obnovené')}
 const backupCard=()=>{const lb=G.lastBackup,old=!lb||Date.now()-lb>6048e5;return `<div class="surface-card rounded-xl px-3 py-2 flex items-center justify-between gap-2"><span class="text-[11px] ${old?'text-amber-400':'text-[#8E8E93]'}">💾 Záloha: ${lb?new Date(lb).toLocaleDateString('sk-SK'):'ešte nebola'}</span><button onclick="openPw('backup')" class="px-2.5 py-1 rounded-lg bg-[#27272C] text-white text-[11px] font-bold shrink-0">Zálohovať</button></div>`};
 
 function xlsData(){const t=curT()||{name:'Turnaj',created:Date.now()},sl=slots(),inf=tInfo(S),tm=i=>i==null||!S.teams[i]?'':S.teams[i].name,
@@ -1136,7 +1143,7 @@ try{if(typeof ResizeObserver!=='undefined'){const ro=new ResizeObserver(()=>fitS
  if(globalThis.addEventListener){addEventListener('resize',fitScroll);addEventListener('load',()=>setTimeout(fitScroll,250))}}catch(e){}
 dragInit();document.addEventListener('gesturestart',e=>e.preventDefault());if(S.tab==='stats')S.tab='tournaments';
 if(!loaded){generateBalancedTeams(false);createSchedule()}
-switchMainTab('tournaments',true);setSubTab(S.sub||'matches');renderAll();checkShareHash();
+switchMainTab('tournaments',true);setSubTab(S.sub||'matches');renderAll();checkShareHash();checkSyncHash();
 
 
 /* ===== Celá obrazovka + PWA ===== */
@@ -1144,7 +1151,7 @@ const isApp=()=>matchMedia('(display-mode: fullscreen)').matches||matchMedia('(d
 function fsOn(){return !!(document.fullscreenElement||document.webkitFullscreenElement)}
 function toggleFS(){const d=document.documentElement;try{if(fsOn()){(document.exitFullscreen||document.webkitExitFullscreen).call(document)}else{(d.requestFullscreen||d.webkitRequestFullscreen).call(d,{navigationUI:'hide'})}}catch(e){}}
 (function(){let tried=false;
- if(isApp()||!(document.documentElement.requestFullscreen||document.documentElement.webkitRequestFullscreen))return;
+ if(matchMedia('(display-mode: fullscreen)').matches||!(document.documentElement.requestFullscreen||document.documentElement.webkitRequestFullscreen))return;
  addEventListener('pointerup',function f(){if(tried)return;tried=true;removeEventListener('pointerup',f);if(!fsOn())toggleFS()},{once:true});
 })();
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
@@ -1188,6 +1195,75 @@ function finNext(){const o=$('finale'),w=$('finS');if(!o||!w)return;w.classList.
 function showBracketFull(){if(!S||!S.ko)return;finBusy=true;const o=finOverlay();o.innerHTML=finBracketHTML(['finClose(0)','Zavrieť ✕'])}
 function finClose(go){const o=$('finale');if(o){o.classList.add('out');setTimeout(()=>o.remove(),380)}finBusy=false;if(go){switchMainTab('tournaments');setSubTab('matches')}}
 setTimeout(()=>{APPREADY=true},800);
+
+/* ===== Avatary hráčov ===== */
+function avSvg(n){const AVJ=['#ef4444','#3b82f6','#10b981','#f59e0b','#8b5cf6','#ec4899','#14b8a6','#f97316','#e5e7eb','#facc15','#22d3ee','#84cc16'],  AVS=['#f5d0b0','#e8b48a','#c68642','#8d5524'],AVH=['#1f1a17','#4a2c12','#a0522d','#d4a017','#2b2b2b','#c0392b']; const i=((n|0)%12+12)%12,j=AVJ[i],sk=AVS[(i*5+1)%4],hc=AVH[(i*7+2)%6],st=i%4;
+ const hair=st==0?`<path d="M20 27c0-9 5-14 12-14s12 5 12 14c-3-5-8-7-12-7s-9 2-12 7z" fill="${hc}"/>`
+  :st==1?`<g fill="${hc}"><circle cx="24" cy="19" r="5"/><circle cx="32" cy="16" r="6"/><circle cx="40" cy="19" r="5"/><circle cx="21" cy="25" r="3.5"/><circle cx="43" cy="25" r="3.5"/></g>`
+  :st==2?`<path d="M20.5 26c1-8 6-11.5 11.5-11.5S42.5 18 43.5 26c-3-3-7-4.5-11.5-4.5S23.5 23 20.5 26z" fill="${hc}" opacity=".85"/>`
+  :`<path d="M19 30c-1-12 5-17 13-17s14 5 13 17c0 4-1 8-2 10l-2-12c-3-3-6-4-9-4s-6 1-9 4l-2 12c-1-2-2-6-2-10z" fill="${hc}"/>`;
+ return `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><rect width="64" height="64" fill="#26262c"/><path d="M6 64c0-13 11-19 26-19s26 6 26 19z" fill="${j}"/><path d="M6 64c0-13 11-19 26-19v19z" fill="#000" opacity=".1"/><rect x="27" y="36" width="10" height="11" rx="4" fill="${sk}"/><path d="M25 46l7 8 7-8z" fill="${sk}"/><path d="M24.5 45.5l7.5 9 7.5-9" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"/><circle cx="32" cy="28" r="12" fill="${sk}"/>${hair}<circle cx="27.5" cy="29" r="1.4" fill="#222"/><circle cx="36.5" cy="29" r="1.4" fill="#222"/><path d="M28.5 34c2 1.6 5 1.6 7 0" stroke="#222" stroke-width="1.3" fill="none" stroke-linecap="round"/></svg>`}
+function av(p,sz){sz=sz||34;const st='width:'+sz+'px;height:'+sz+'px';return p.photo?`<img src="${p.photo}" class="av" style="${st}" alt="">`:`<span class="av" style="${st}">${avSvg(p.av!=null?p.av:p.id)}</span>`}
+function openAvatar(id){if(!pById(id))return;editId=id;pwMode='avatar';renderPw();sheet('pwBackdrop','pwSheet',1)}
+function setAv(i){const p=pById(editId);if(!p)return;p.av=i;delete p.photo;renderAll();renderPw()}
+function delPhoto(){const p=pById(editId);if(!p)return;delete p.photo;renderAll();renderPw()}
+function pickPhoto(inp){const f=inp.files&&inp.files[0];if(!f)return;const p=pById(editId);if(!p)return;const rd=new FileReader();
+ rd.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas'),n=128;c.width=c.height=n;const q=Math.min(im.width,im.height);c.getContext('2d').drawImage(im,(im.width-q)/2,(im.height-q)/2,q,q,0,0,n,n);p.photo=c.toDataURL('image/jpeg',.82);renderAll();renderPw();toast('Fotka nastavená')};im.onerror=()=>toast('Fotku sa nepodarilo načítať');im.src=rd.result};rd.readAsDataURL(f);inp.value=''}
+
+/* ===== Synchronizácia zariadení (Firebase Realtime Database cez REST) ===== */
+let pendingSync=null;
+const syncLabel=()=>SYNC?(SYNC.err?'chyba':'zapnutá'):'vypnutá';
+function syncHook(){if(!SYNC)return;clearTimeout(syncT);syncT=setTimeout(()=>syncTick(true),700)}
+const sBase=()=>SYNC.url+'/rooms/'+SYNC.code,
+ sGet=async u=>{const r=await fetch(u,{cache:'no-store'});if(!r.ok)throw new Error(r.status==401||r.status==403?'Databáza odmietla prístup (skontroluj Rules)':'Chyba servera '+r.status);return r.json()},
+ sPut=async(u,v)=>{const r=await fetch(u,{method:'PUT',body:JSON.stringify(v)});if(!r.ok)throw new Error('Zápis zlyhal ('+r.status+')')},
+ sDel=async u=>{await fetch(u,{method:'DELETE'})};
+const uiBusy=()=>{const a=document.activeElement;return modalOpen||lbOn||shBusy||finBusy||(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&a.id!=='syUrl'&&a.id!=='syCode')||(DR&&DR.on)};
+function pickT(t){return{id:t.id,name:t.name,icon:t.icon,created:t.created,data:t.id===G.cur?S:t.data}}
+function applyRemote(o,ts){const t={id:o.id,name:o.name,icon:o.icon,created:o.created,ts,data:Object.assign(fresh(),o.data)},i=G.list.findIndex(x=>x.id===t.id);
+ if(i>=0)G.list[i]=t;else G.list.push(t);G.list.sort((a,b)=>b.created-a.created);
+ HJ.set(t.id,h53(JSON.stringify([t.name,t.icon,t.data])));if(G.cur===t.id)S=t.data}
+function removeLocal(id){G.list=G.list.filter(t=>t.id!==id);if(G.cur===id){G.cur=null;S=fresh();inList=true}}
+async function syncTick(force){
+ if(!SYNC||syncBusy||(document.hidden&&!force)||navigator.onLine===false)return;syncBusy=true;let changed=false;
+ try{const b=sBase(),[m,d]=await Promise.all([sGet(b+'/m.json'),sGet(b+'/d.json')]),M=m||{},D=d||{};G.del=G.del||{};
+  for(const id in D){G.del[id]=Math.max(G.del[id]||0,D[id]);const t=G.list.find(x=>x.id===id);if(t&&(t.ts||0)<=D[id]){if(G.cur===id&&uiBusy())continue;removeLocal(id);changed=true}}
+  for(const id in G.del){if(!(D[id]>=G.del[id])){await sPut(b+'/d/'+id+'.json',G.del[id]);await sDel(b+'/t/'+id+'.json');await sDel(b+'/m/'+id+'.json');delete M[id]}}
+  for(const id in M){if(G.del[id]>=M[id])continue;const t=G.list.find(x=>x.id===id);
+   if(!t||(t.ts||0)<M[id]){if(t&&G.cur===id&&!inList&&uiBusy())continue;const r=await sGet(b+'/t/'+id+'.json');if(r&&r.j){applyRemote(JSON.parse(r.j),r.ts||M[id]);changed=true}}}
+  for(const t of G.list.slice()){if(t.demo&&!t.ts)continue;if((t.ts||0)>(M[t.id]||0)){const o=pickT(t);await sPut(b+'/t/'+t.id+'.json',{ts:t.ts,j:JSON.stringify(o)});await sPut(b+'/m/'+t.id+'.json',t.ts)}}
+  SYNC.last=Date.now();SYNC.err=null;
+  if(changed){save();if(inList)renderList();else renderAll();toast('Načítané zmeny z iného zariadenia')}
+ }catch(e){SYNC.err=(e&&e.message)||'Chyba pripojenia'}
+ finally{syncBusy=false;try{localStorage.setItem('turnajpro-sync',JSON.stringify(SYNC))}catch(e){}updSyncUI()}}
+function updSyncUI(){const el=$('syStatus');if(el&&SYNC)el.innerHTML=syncStatusHTML()}
+const syncStatusHTML=()=>SYNC.err?`<span class="text-amber-400">⚠ ${esc(SYNC.err)}</span>`:`<span class="text-emerald-400">✅ Pripojené</span> • posledná synchronizácia ${SYNC.last?new Date(SYNC.last).toLocaleTimeString('sk-SK'):'prebieha…'}`;
+function syncHTML(head,B,M){
+ const inp=(id,ph,v)=>`<input id="${id}" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${ph}" value="${esc(v||'')}" class="w-full bg-[#222227] text-white text-xs px-3 py-2.5 rounded-xl border border-white/10 outline-none focus:border-emerald-500">`;
+ if(!SYNC)return head('Synchronizácia zariadení')+`<p class="text-[11px] text-[#8E8E93]">Turnaje, hráči aj fotky sa budú zdieľať medzi všetkými zariadeniami (tablet, iPhone…), ktoré zadajú rovnaký kód. Potrebuješ bezplatnú databázu Firebase:</p><ol class="text-[11px] text-[#8E8E93] list-decimal pl-4 space-y-1"><li>Na <b class="text-white">console.firebase.google.com</b> vytvor projekt a v ňom <b class="text-white">Realtime Database</b>.</li><li>V záložke <b class="text-white">Rules</b> vlož pravidlá nižšie a daj Publish.</li><li>Adresu databázy (končí na <i>firebasedatabase.app</i>) vlož sem.</li></ol><textarea readonly rows="3" class="w-full bg-[#101013] text-emerald-300 text-[10px] px-3 py-2 rounded-xl border border-white/10 outline-none font-mono">{"rules":{"rooms":{"$room":{".read":true,".write":true}}}}</textarea>`+inp('syUrl','Adresa databázy  https://…firebasedatabase.app','')+inp('syCode','Kód synchronizácie (aspoň 6 znakov)','')+M('genSyncCode()','🎲 Vygenerovať nový kód','')+B('connectSync','Pripojiť')+`<p class="text-[10px] text-[#8E8E93]">Kód je zároveň heslo k tvojim dátam – nikomu ho nedávaj. Na ďalšie zariadenie ho preneseš cez QR kód po pripojení.</p>`;
+ return head('Synchronizácia zariadení')+`<div id="syStatus" class="surface-card rounded-xl p-3 text-[11px] text-[#8E8E93]">${syncStatusHTML()}</div><div class="text-[11px] text-[#8E8E93]">Kód: <b class="text-white select-text">${esc(SYNC.code)}</b></div><div id="syQR" class="text-center text-[11px] text-[#8E8E93]">Pripravujem QR…</div><p class="text-[10px] text-[#8E8E93] text-center">Na druhom zariadení otvor apku, naskenuj QR kód fotoaparátom a potvrď pripojenie.</p>`+B('syncNow','Synchronizovať teraz')+M('shareSyncNative()','↗ Poslať odkaz na pripojenie','')+B('disconnectSync','Odpojiť zariadenie','bg-rose-500/90 text-white')}
+const syncLink=()=>{const u=baseUrl();return u?u+'#sync='+btoa(JSON.stringify({u:SYNC.url,c:SYNC.code})):''};
+function syncFill(){const box=$('syQR');if(!box)return;const l=syncLink();if(!l){box.innerHTML='Apka nebeží na webovej adrese (https) – odkaz sa nedá vytvoriť.';return}
+ try{box.innerHTML=`<div class="bg-white rounded-2xl p-2 mx-auto" style="width:min(70vw,240px)">${QR.svg(l,'M')}</div>`}catch(e){box.innerHTML='Odkaz je príliš dlhý pre QR kód.'}}
+function shareSyncNative(){const l=syncLink();if(!l)return toast('Apka nebeží na webovej adrese');if(navigator.share)navigator.share({title:'TurnajPro – synchronizácia',url:l}).catch(()=>{});else{try{navigator.clipboard.writeText(l).then(()=>toast('Odkaz skopírovaný'))}catch(e){toast('Kopírovanie zlyhalo')}}}
+function genSyncCode(){const a='abcdefghjkmnpqrstuvwxyz23456789',r=crypto.getRandomValues(new Uint8Array(12));$('syCode').value=[...r].map(x=>a[x%a.length]).join('')}
+async function startSync(url,code){
+ url=String(url||'').trim().replace(/\.json$/,'').replace(/\/+$/,'');code=String(code||'').trim();
+ if(!/^https:\/\/[^\s\/]+\.(firebaseio\.com|firebasedatabase\.app)$/.test(url))return toast('Zadaj adresu databázy (https://…firebasedatabase.app)');
+ if(!/^[A-Za-z0-9_-]{6,40}$/.test(code))return toast('Kód: 6–40 znakov (písmená, čísla, - _)');
+ try{await sGet(url+'/rooms/'+code+'/m.json')}catch(e){return toast(e.message||'Pripojenie zlyhalo')}
+ SYNC={url,code,last:0,err:null};save();G.list.forEach(t=>{if(!t.ts&&!t.demo)t.ts=t.created||Date.now()});
+ try{localStorage.setItem('turnajpro-sync',JSON.stringify(SYNC))}catch(e){}
+ toast('Synchronizácia zapnutá');await syncTick(true);renderPw()}
+function connectSync(){startSync($('syUrl').value,$('syCode').value)}
+function joinSyncLink(){const j=pendingSync;pendingSync=null;if(j)startSync(j.u,j.c).then(()=>{pwMode='sync';renderPw()})}
+function syncNow(){syncTick(true).then(()=>toast(SYNC&&SYNC.err?'Synchronizácia zlyhala':'Synchronizované'))}
+function disconnectSync(){SYNC=null;try{localStorage.removeItem('turnajpro-sync')}catch(e){}renderPw();toast('Synchronizácia vypnutá')}
+function checkSyncHash(){try{const m=/^#sync=(.+)$/.exec(location.hash);if(!m)return;const o=JSON.parse(atob(decodeURIComponent(m[1])));try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
+ if(!o||!o.u||!o.c)return;pendingSync=o;pwMode='syncjoin';renderPw();sheet('pwBackdrop','pwSheet',1)}catch(e){}}
+setInterval(()=>syncTick(),3000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncTick(true)});addEventListener('online',()=>syncTick(true));
+setTimeout(()=>syncTick(true),1200);
 </script>
 </body>
 </html>
