@@ -7,6 +7,7 @@
     <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
     <link rel="manifest" href="manifest.webmanifest">
     <meta name="theme-color" content="#0D0D0F">
+    <meta name="color-scheme" content="dark">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-title" content="TurnajPro">
@@ -211,6 +212,17 @@ body{position:fixed;inset:0;width:100%;margin:0;padding:0!important;display:bloc
 
 .av{display:inline-block;flex:0 0 auto;border-radius:50%;overflow:hidden;object-fit:cover;background:#26262c;vertical-align:middle}
 .av svg{width:100%;height:100%;display:block}
+
+html{background:#0D0D0F}
+#cropOv{position:absolute;inset:0;z-index:90;background:rgba(5,5,7,.97);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2.2vmin;padding:3vmin;box-sizing:border-box;animation:fadeIn .2s both}
+.cr-t{color:#fff;font-weight:800;font-size:clamp(18px,3vmin,28px)}
+.cr-box{position:relative;width:min(68vmin,420px);height:min(68vmin,420px);overflow:hidden;border-radius:18px;background:#000;touch-action:none;cursor:grab}
+.cr-box img{position:absolute;left:0;top:0;max-width:none;transform-origin:0 0;pointer-events:none;user-select:none;-webkit-user-drag:none}
+.cr-box::after{content:'';position:absolute;inset:0;border-radius:50%;box-shadow:0 0 0 999px rgba(0,0,0,.6);border:2px solid #34d399;pointer-events:none}
+.cr-z{display:flex;align-items:center;gap:12px;width:min(68vmin,420px);color:#fff;font-weight:800;font-size:20px}
+.cr-h{color:#8E8E93;font-size:12px;text-align:center}
+.cr-b{display:flex;gap:12px}
+.fin-btn2{background:#10b981;color:#000;font-weight:800;padding:12px 30px;border-radius:12px;font-size:15px}
 /* ===== Posuvník a kroky ===== */
 input[type="range"].rng{-webkit-appearance:none;appearance:none;height:12px;width:auto;border-radius:999px;outline:none;background:linear-gradient(to right,#10b981 var(--p,25%),#27272C var(--p,25%));touch-action:pan-y}
 input[type="range"].rng::-webkit-slider-thumb{-webkit-appearance:none;width:34px;height:34px;border-radius:50%;background:#fff;border:4px solid #10b981;box-shadow:0 2px 10px rgba(0,0,0,.6)}
@@ -749,8 +761,8 @@ input[type="range"].rng::-moz-range-thumb{width:28px;height:28px;border-radius:5
 const KEY='turnajpro-v1';
 const NAMES='Lukáš Haraslín,Dávid Ďuriš,Marek Hamšík,Samuel Káčer,Jakub Kadák,Adam Obert,Martin Regáli,Peter Pekarík,Róbert Boženík,Tomáš Suslov,Filip Hlohovský,Juraj Kucka'.split(','),RT=[5,5,5,4,4,4,4,3,4,5,3,4];
 const fresh=()=>({tab:'tournaments',sub:'matches',fmt:'Skupiny + Play-off',stat:'goals',nt:3,rules:{dur:15,winPts:3,drawPts:1,adv:2,groups:2,pen:true},players:NAMES.map((n,i)=>({id:i+1,name:n,rating:RT[i],goals:0,assists:0,cards:0,team:-1})),teams:[],groups:[],m:[],ko:null});
-let S,cur=null;var APPREADY=false,finBusy=false,shBusy=false,HJ=new Map(),SYNC=null,syncBusy=false,syncT=null;
-try{SYNC=JSON.parse(localStorage.getItem('turnajpro-sync'));if(!SYNC||!SYNC.url||!SYNC.code)SYNC=null}catch(e){SYNC=null}
+let S,cur=null;var FB_URL='';var APPREADY=false,finBusy=false,shBusy=false,HJ=new Map(),SYNC=null,syncBusy=false,syncT=null;
+try{SYNC=JSON.parse(localStorage.getItem('turnajpro-sync'));if(!SYNC||!SYNC.url||!SYNC.code)SYNC=null;else localStorage.setItem('turnajpro-dburl',SYNC.url)}catch(e){SYNC=null}
 const ST=()=>S.rules.start==null?840:S.rules.start,hm=t=>{t=((t%1440)+1440)%1440;return String(t/60|0).padStart(2,'0')+':'+String(t%60).padStart(2,'0')},pl=n=>n==1?'minúta':n>=2&&n<=4?'minúty':'minút';
 let G=null,inList=true,old=null;
 try{G=JSON.parse(localStorage.getItem('turnajpro-v2'))}catch(e){}
@@ -1207,11 +1219,31 @@ function av(p,sz){sz=sz||34;const st='width:'+sz+'px;height:'+sz+'px';return p.p
 function openAvatar(id){if(!pById(id))return;editId=id;pwMode='avatar';renderPw();sheet('pwBackdrop','pwSheet',1)}
 function setAv(i){const p=pById(editId);if(!p)return;p.av=i;delete p.photo;renderAll();renderPw()}
 function delPhoto(){const p=pById(editId);if(!p)return;delete p.photo;renderAll();renderPw()}
-function pickPhoto(inp){const f=inp.files&&inp.files[0];if(!f)return;const p=pById(editId);if(!p)return;const rd=new FileReader();
- rd.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas'),n=128;c.width=c.height=n;const q=Math.min(im.width,im.height);c.getContext('2d').drawImage(im,(im.width-q)/2,(im.height-q)/2,q,q,0,0,n,n);p.photo=c.toDataURL('image/jpeg',.82);renderAll();renderPw();toast('Fotka nastavená')};im.onerror=()=>toast('Fotku sa nepodarilo načítať');im.src=rd.result};rd.readAsDataURL(f);inp.value=''}
+let CR=null;
+function pickPhoto(inp){const f=inp.files&&inp.files[0];if(!f)return;if(!pById(editId))return;const url=URL.createObjectURL(f),im=new Image();
+ im.onload=()=>openCrop(im,url);im.onerror=()=>{URL.revokeObjectURL(url);toast('Fotku sa nepodarilo načítať')};im.src=url;inp.value=''}
+function openCrop(im,url){closeCrop();const o=document.createElement('div');o.id='cropOv';
+ o.innerHTML='<div class="cr-t">Orež fotku</div><div class="cr-box" id="crBox"><img id="crImg" alt="" draggable="false"></div><div class="cr-z"><span>−</span><input id="crZ" type="range" min="100" max="400" step="1" value="100" class="rng flex-1" oninput="crZoom(this.value/100)"><span>+</span></div><div class="cr-h">Posúvaj prstom, priblíž štipnutím alebo posuvníkom</div><div class="cr-b"><button class="step-btn" onclick="closeCrop()">Zrušiť</button><button class="fin-btn2" onclick="applyCrop()">Použiť</button></div>';
+ $('phoneScreen').appendChild(o);const box=$('crBox'),img=$('crImg'),B=box.clientWidth,w=im.naturalWidth,h=im.naturalHeight,min=B/Math.min(w,h);
+ CR={im,url,B,w,h,min,k:1,ox:(B-w*min)/2,oy:(B-h*min)/2,pt:new Map(),img,box};img.src=url;crDraw();
+ box.addEventListener('pointerdown',e=>{try{box.setPointerCapture(e.pointerId)}catch(_){}CR.pt.set(e.pointerId,{x:e.clientX,y:e.clientY})});
+ box.addEventListener('pointermove',e=>{if(!CR||!CR.pt.has(e.pointerId))return;const P=CR.pt,pr=P.get(e.pointerId),cu={x:e.clientX,y:e.clientY};
+  if(P.size==1){P.set(e.pointerId,cu);CR.ox+=cu.x-pr.x;CR.oy+=cu.y-pr.y;crClamp()}
+  else{const ids=[...P.keys()],a=P.get(ids[0]),b=P.get(ids[1]),d0=Math.hypot(a.x-b.x,a.y-b.y);P.set(e.pointerId,cu);const a2=P.get(ids[0]),b2=P.get(ids[1]),d1=Math.hypot(a2.x-b2.x,a2.y-b2.y),r=box.getBoundingClientRect();if(d0>0)crScale(CR.k*d1/d0,(a2.x+b2.x)/2-r.left,(a2.y+b2.y)/2-r.top)}
+  crDraw()});
+ const up=e=>{if(CR)CR.pt.delete(e.pointerId)};box.addEventListener('pointerup',up);box.addEventListener('pointercancel',up);
+ box.addEventListener('wheel',e=>{e.preventDefault();const r=box.getBoundingClientRect();crScale(CR.k*(e.deltaY<0?1.1:.9),e.clientX-r.left,e.clientY-r.top);crDraw()},{passive:false})}
+function crClamp(){const s=CR.min*CR.k;CR.ox=Math.min(0,Math.max(CR.B-CR.w*s,CR.ox));CR.oy=Math.min(0,Math.max(CR.B-CR.h*s,CR.oy))}
+function crScale(k,mx,my){k=Math.max(1,Math.min(4,k));const s0=CR.min*CR.k,px=(mx-CR.ox)/s0,py=(my-CR.oy)/s0;CR.k=k;const s=CR.min*k;CR.ox=mx-px*s;CR.oy=my-py*s;crClamp();const z=$('crZ');if(z)z.value=Math.round(k*100)}
+function crZoom(k){crScale(k,CR.B/2,CR.B/2);crDraw()}
+function crDraw(){if(!CR)return;crClamp();const s=CR.min*CR.k,i=CR.img;i.style.width=CR.w*s+'px';i.style.height=CR.h*s+'px';i.style.transform='translate('+CR.ox+'px,'+CR.oy+'px)'}
+function applyCrop(){if(!CR)return;const p=pById(editId);if(!p){closeCrop();return}const s=CR.min*CR.k,c=document.createElement('canvas'),n=160;c.width=c.height=n;
+ c.getContext('2d').drawImage(CR.im,-CR.ox/s,-CR.oy/s,CR.B/s,CR.B/s,0,0,n,n);p.photo=c.toDataURL('image/jpeg',.85);delete p.av0;closeCrop();renderAll();renderPw();toast('Fotka nastavená')}
+function closeCrop(){const o=$('cropOv');if(o)o.remove();if(CR){try{URL.revokeObjectURL(CR.url)}catch(e){}CR=null}}
 
 /* ===== Synchronizácia zariadení (Firebase Realtime Database cez REST) ===== */
 let pendingSync=null;
+const dbUrl=()=>{if(FB_URL)return FB_URL;try{return localStorage.getItem('turnajpro-dburl')||''}catch(e){return ''}};
 const syncLabel=()=>SYNC?(SYNC.err?'chyba':'zapnutá'):'vypnutá';
 function syncHook(){if(!SYNC)return;clearTimeout(syncT);syncT=setTimeout(()=>syncTick(true),700)}
 const sBase=()=>SYNC.url+'/rooms/'+SYNC.code,
@@ -1240,22 +1272,22 @@ function updSyncUI(){const el=$('syStatus');if(el&&SYNC)el.innerHTML=syncStatusH
 const syncStatusHTML=()=>SYNC.err?`<span class="text-amber-400">⚠ ${esc(SYNC.err)}</span>`:`<span class="text-emerald-400">✅ Pripojené</span> • posledná synchronizácia ${SYNC.last?new Date(SYNC.last).toLocaleTimeString('sk-SK'):'prebieha…'}`;
 function syncHTML(head,B,M){
  const inp=(id,ph,v)=>`<input id="${id}" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${ph}" value="${esc(v||'')}" class="w-full bg-[#222227] text-white text-xs px-3 py-2.5 rounded-xl border border-white/10 outline-none focus:border-emerald-500">`;
- if(!SYNC)return head('Synchronizácia zariadení')+`<p class="text-[11px] text-[#8E8E93]">Turnaje, hráči aj fotky sa budú zdieľať medzi všetkými zariadeniami (tablet, iPhone…), ktoré zadajú rovnaký kód. Potrebuješ bezplatnú databázu Firebase:</p><ol class="text-[11px] text-[#8E8E93] list-decimal pl-4 space-y-1"><li>Na <b class="text-white">console.firebase.google.com</b> vytvor projekt a v ňom <b class="text-white">Realtime Database</b>.</li><li>V záložke <b class="text-white">Rules</b> vlož pravidlá nižšie a daj Publish.</li><li>Adresu databázy (končí na <i>firebasedatabase.app</i>) vlož sem.</li></ol><textarea readonly rows="3" class="w-full bg-[#101013] text-emerald-300 text-[10px] px-3 py-2 rounded-xl border border-white/10 outline-none font-mono">{"rules":{"rooms":{"$room":{".read":true,".write":true}}}}</textarea>`+inp('syUrl','Adresa databázy  https://…firebasedatabase.app','')+inp('syCode','Kód synchronizácie (aspoň 6 znakov)','')+M('genSyncCode()','🎲 Vygenerovať nový kód','')+B('connectSync','Pripojiť')+`<p class="text-[10px] text-[#8E8E93]">Kód je zároveň heslo k tvojim dátam – nikomu ho nedávaj. Na ďalšie zariadenie ho preneseš cez QR kód po pripojení.</p>`;
+ if(!SYNC)return head('Synchronizácia zariadení')+`<p class="text-[11px] text-[#8E8E93]">Zadaj rovnaký kód na všetkých zariadeniach – turnaje, hráči aj fotky sa budú zdieľať.</p>`+(dbUrl()?'':inp('syUrl','Adresa databázy  https://…firebasedatabase.app',''))+inp('syCode','Kód synchronizácie','')+B('connectSync','Pripojiť');
  return head('Synchronizácia zariadení')+`<div id="syStatus" class="surface-card rounded-xl p-3 text-[11px] text-[#8E8E93]">${syncStatusHTML()}</div><div class="text-[11px] text-[#8E8E93]">Kód: <b class="text-white select-text">${esc(SYNC.code)}</b></div><div id="syQR" class="text-center text-[11px] text-[#8E8E93]">Pripravujem QR…</div><p class="text-[10px] text-[#8E8E93] text-center">Na druhom zariadení otvor apku, naskenuj QR kód fotoaparátom a potvrď pripojenie.</p>`+B('syncNow','Synchronizovať teraz')+M('shareSyncNative()','↗ Poslať odkaz na pripojenie','')+B('disconnectSync','Odpojiť zariadenie','bg-rose-500/90 text-white')}
 const syncLink=()=>{const u=baseUrl();return u?u+'#sync='+btoa(JSON.stringify({u:SYNC.url,c:SYNC.code})):''};
 function syncFill(){const box=$('syQR');if(!box)return;const l=syncLink();if(!l){box.innerHTML='Apka nebeží na webovej adrese (https) – odkaz sa nedá vytvoriť.';return}
  try{box.innerHTML=`<div class="bg-white rounded-2xl p-2 mx-auto" style="width:min(70vw,240px)">${QR.svg(l,'M')}</div>`}catch(e){box.innerHTML='Odkaz je príliš dlhý pre QR kód.'}}
 function shareSyncNative(){const l=syncLink();if(!l)return toast('Apka nebeží na webovej adrese');if(navigator.share)navigator.share({title:'TurnajPro – synchronizácia',url:l}).catch(()=>{});else{try{navigator.clipboard.writeText(l).then(()=>toast('Odkaz skopírovaný'))}catch(e){toast('Kopírovanie zlyhalo')}}}
-function genSyncCode(){const a='abcdefghjkmnpqrstuvwxyz23456789',r=crypto.getRandomValues(new Uint8Array(12));$('syCode').value=[...r].map(x=>a[x%a.length]).join('')}
 async function startSync(url,code){
  url=String(url||'').trim().replace(/\.json$/,'').replace(/\/+$/,'');code=String(code||'').trim();
  if(!/^https:\/\/[^\s\/]+\.(firebaseio\.com|firebasedatabase\.app)$/.test(url))return toast('Zadaj adresu databázy (https://…firebasedatabase.app)');
  if(!/^[A-Za-z0-9_-]{6,40}$/.test(code))return toast('Kód: 6–40 znakov (písmená, čísla, - _)');
  try{await sGet(url+'/rooms/'+code+'/m.json')}catch(e){return toast(e.message||'Pripojenie zlyhalo')}
+ try{localStorage.setItem('turnajpro-dburl',url)}catch(e){}
  SYNC={url,code,last:0,err:null};save();G.list.forEach(t=>{if(!t.ts&&!t.demo)t.ts=t.created||Date.now()});
  try{localStorage.setItem('turnajpro-sync',JSON.stringify(SYNC))}catch(e){}
  toast('Synchronizácia zapnutá');await syncTick(true);renderPw()}
-function connectSync(){startSync($('syUrl').value,$('syCode').value)}
+function connectSync(){startSync($('syUrl')?$('syUrl').value:dbUrl(),$('syCode').value)}
 function joinSyncLink(){const j=pendingSync;pendingSync=null;if(j)startSync(j.u,j.c).then(()=>{pwMode='sync';renderPw()})}
 function syncNow(){syncTick(true).then(()=>toast(SYNC&&SYNC.err?'Synchronizácia zlyhala':'Synchronizované'))}
 function disconnectSync(){SYNC=null;try{localStorage.removeItem('turnajpro-sync')}catch(e){}renderPw();toast('Synchronizácia vypnutá')}
