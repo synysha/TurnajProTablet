@@ -1,5 +1,5 @@
 /* TurnajPro – service worker: aplikácia funguje aj offline */
-const CACHE = 'turnajpro-v7';
+const CACHE = 'turnajpro-v9';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './favicon.png'];
 
 self.addEventListener('install', e => {
@@ -19,6 +19,11 @@ self.addEventListener('fetch', e => {
   if (req.mode === 'navigate') {
     e.respondWith(fetch(req).then(r => { caches.open(CACHE).then(c => c.put('./index.html', r.clone())); return r; })
       .catch(() => caches.match('./index.html').then(r => r || caches.match('./'))));
+    return;
+  }
+  // vlastné súbory (aj sync-config.js): najprv sieť, potom cache
+  if (url.origin === self.location.origin) {
+    e.respondWith(fetch(req).then(r => { if (r && r.ok) { const cp = r.clone(); caches.open(CACHE).then(c => c.put(req, cp)); } return r; }).catch(() => caches.match(req)));
     return;
   }
   // ostatné (ikony, Tailwind, SheetJS, písma): z cache, na pozadí obnoviť
