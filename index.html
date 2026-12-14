@@ -240,6 +240,12 @@ html{background:#0D0D0F}
 .ko-chip{font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;padding:2px 8px;border-radius:999px}
 .ko-chip-f{background:rgba(245,158,11,.2);color:#fbbf24}.ko-chip-s{background:rgba(139,92,246,.22);color:#c4b5fd}.ko-chip-q{background:rgba(56,189,248,.2);color:#7dd3fc}.ko-chip-o{background:rgba(255,255,255,.1);color:#d4d4d8}
 .ko-champ{margin-top:10px;padding:7px 10px;border-radius:10px;background:rgba(245,158,11,.14);color:#fbbf24;font-weight:800;font-size:12px;text-align:center}
+
+.gm{border-left-width:4px}
+.gm-alt{background-image:linear-gradient(rgba(255,255,255,.04),rgba(255,255,255,.04))}
+.gm-0{border-left-color:#10b981}.gm-1{border-left-color:#38bdf8}.gm-2{border-left-color:#f59e0b}.gm-3{border-left-color:#f472b6}
+.gm-st{color:rgba(255,255,255,.75)}
+.gm-0 .gm-st{color:#6ee7b7}.gm-1 .gm-st{color:#7dd3fc}.gm-2 .gm-st{color:#fcd34d}.gm-3 .gm-st{color:#f9a8d4}
 /* ===== Posuvník a kroky ===== */
 input[type="range"].rng{-webkit-appearance:none;appearance:none;height:12px;width:auto;border-radius:999px;outline:none;background:linear-gradient(to right,#10b981 var(--p,25%),#27272C var(--p,25%));touch-action:pan-y}
 input[type="range"].rng::-webkit-slider-thumb{-webkit-appearance:none;width:34px;height:34px;border-radius:50%;background:#fff;border:4px solid #10b981;box-shadow:0 2px 10px rgba(0,0,0,.6)}
@@ -844,11 +850,11 @@ function renderMatches(){const sl=slots(),rk={LIVE:0,UP:1,FIN:2},L=S.m.filter(m=
  document.querySelectorAll('.format-pill').forEach(p=>p.className='format-pill px-3 py-1.5 rounded-full text-[11px] whitespace-nowrap transition '+(p.dataset.format===S.fmt?'font-semibold bg-white text-black':'font-medium surface-card text-[#8E8E93]'));
  $('liveBadge').style.display=S.m.some(m=>m.st==='LIVE')?'':'none';
  const kkey=m=>m.stage==='Finále'?'f':m.stage==='Semifinále'?'s':m.stage==='Štvrťfinále'?'q':'o',RRn=()=>S.rules.rr||1,stageChip=m=>`<span class="ko-chip ko-chip-${kkey(m)}">${m.stage}</span>`,sec=t=>`<div class="msec">${t}</div>`;
- const card=m=>{
+ const card=(m,gi)=>{
   const live=m.st==='LIVE',fin=m.st==='FIN',s=sl[m.id],
   badge=live?'<span class="inline-flex items-center gap-1.5 text-[10px] font-bold text-emerald-400 bg-emerald-500/15 px-2 py-0.5 rounded-full"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400 live-dot"></span> LIVE</span>':fin?'<span class="text-[10px] font-semibold text-[#8E8E93] bg-white/5 px-2 py-0.5 rounded-full">Ukončené</span>':`<span class="text-[10px] font-medium text-[#8E8E93]">${s.t}</span>`,
   row=(t,x)=>`<div class="flex items-center justify-between"><div class="flex items-center gap-2.5"><div class="w-6 h-6 rounded-lg bg-white/10 text-white text-[10px] font-bold flex items-center justify-center">${code(t)}</div><span class="text-xs font-semibold text-white">${t==null?'Čaká sa':tn(t)}</span></div><span class="text-sm font-extrabold ${live?'text-emerald-400':'text-white'}">${m.st==='UP'?'-':x}</span></div>`;
-  return `<div onclick="openMatchModal('${m.id}')" class="surface-card surface-card-hover rounded-2xl p-3.5 cursor-pointer transition ${live?'border-emerald-500/35':''}${m.ko?' ko-card ko-'+kkey(m):''}"><div class="flex items-center justify-between text-[11px] text-[#8E8E93] pb-2.5 hairline-b"><span class="font-medium">${m.ko?stageChip(m):`<span class="text-white/75">${m.stage}${RRn()>1&&m.rd?' • '+m.rd+'. kolo':''}</span>`} • ${s.t}</span>${badge}</div><div class="pt-2.5 space-y-2">${row(m.a,m.sa)}${row(m.b,m.sb)}</div>${m.ko&&m.stage==='Finále'&&fin&&win(m)!=null?`<div class="ko-champ">🏆 Víťaz: ${tn(win(m))}</div>`:''}</div>`};
+  return `<div onclick="openMatchModal('${m.id}')" class="surface-card surface-card-hover rounded-2xl p-3.5 cursor-pointer transition ${live?'border-emerald-500/35':''}${m.ko?' ko-card ko-'+kkey(m):' gm gm-'+((m.g|0)%4)+(S.groups.length==1&&gi%2?' gm-alt':'')}"><div class="flex items-center justify-between text-[11px] text-[#8E8E93] pb-2.5 hairline-b"><span class="font-medium">${m.ko?stageChip(m):`<span class="gm-st">${m.stage}${RRn()>1&&m.rd?' • '+m.rd+'. kolo':''}</span>`} • ${s.t}</span>${badge}</div><div class="pt-2.5 space-y-2">${row(m.a,m.sa)}${row(m.b,m.sb)}</div>${m.ko&&m.stage==='Finále'&&fin&&win(m)!=null?`<div class="ko-champ">🏆 Víťaz: ${tn(win(m))}</div>`:''}</div>`};
  const K=L.filter(m=>m.ko).sort((a,b)=>rk[a.st]-rk[b.st]||a.r-b.r),Gm=L.filter(m=>!m.ko);
  $('matchesContainer').innerHTML=!L.length?note('Zatiaľ nie je rozpis. Vygeneruj tímy a vytvor rozpis.'+(S.teams.length?'<br><button onclick="createScheduleFromTeams()" class="mt-3 px-4 py-2 rounded-xl bg-emerald-500 text-black font-bold">Vytvoriť rozpis</button>':'')):(K.length?sec('🏆 Play-off')+K.map(card).join('')+(Gm.length?sec('Skupinová fáza'):''):'')+Gm.map(card).join('')}
 
