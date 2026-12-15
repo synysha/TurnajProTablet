@@ -287,7 +287,7 @@ html{background:#0D0D0F}
 .pk-tools input:focus{border-color:#10b981}
 .pk-list{flex:1;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px;align-content:start;padding-bottom:10px}
 .pk-row{display:flex;align-items:center;gap:10px;background:#18181B;border:1px solid rgba(255,255,255,.08);border-radius:14px;padding:8px 12px;cursor:pointer}
-.pk-row.on{background:rgba(16,185,129,.13);border-color:rgba(16,185,129,.45)}
+.pk-row.on{border-color:#10b981;box-shadow:inset 0 0 0 1px #10b981}
 .pk-n{flex:1;min-width:0;color:#fff;font-weight:700;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pk-empty{grid-column:1/-1;text-align:center;color:#8E8E93;padding:30px 0;font-size:13px}
 
@@ -634,6 +634,10 @@ input[type="range"].rng::-moz-range-thumb{width:28px;height:28px;border-radius:5
                         <div><div class="text-xs font-semibold text-white">Predĺženie / Penalty</div><div class="text-[10px] text-[#8E8E93]">Pri remíze v riadnom hracom čase</div></div>
                         <button id="penaltiesToggle" onclick="togglePenalties()" class="w-11 h-6 rounded-full bg-emerald-500 p-0.5 transition flex items-center justify-end"><span class="w-5 h-5 rounded-full bg-white shadow"></span></button>
                     </div>
+                    <div class="flex items-center justify-between pt-3 hairline-t">
+                        <div><div class="text-xs font-semibold text-white">Zápas o 3. miesto</div><div class="text-[10px] text-[#8E8E93]">Medzi porazenými zo semifinále</div></div>
+                        <button id="thirdToggle" onclick="toggleThird()" class="w-11 h-6 rounded-full bg-emerald-500 p-0.5 transition flex items-center justify-end"><span class="w-5 h-5 rounded-full bg-white shadow"></span></button>
+                    </div>
                 </div>
 
                 <!-- Tournament start -->
@@ -707,7 +711,15 @@ input[type="range"].rng::-moz-range-thumb{width:28px;height:28px;border-radius:5
                         </div>
                     </div>
                 </div>
-            </div>
+            
+                <div class="surface-card rounded-2xl p-3.5 space-y-2.5" style="grid-column:1/-1;border-color:rgba(244,63,94,.35)">
+                    <div class="text-[11px] font-bold uppercase tracking-wider text-rose-400">Nebezpečná zóna</div>
+                    <div class="flex items-center justify-between gap-3">
+                        <div><div class="text-xs font-semibold text-white">Reset turnaja</div><div class="text-[10px] text-[#8E8E93]">Zmaže výsledky, play-off, štatistiky a víťaza. Tímy, hráči a nastavenia ostanú. Vyžaduje heslo.</div></div>
+                        <button onclick="resetTournament()" class="px-4 py-2 rounded-xl bg-rose-500/90 text-white text-xs font-bold shrink-0 active:scale-95">Resetovať</button>
+                    </div>
+                </div>
+</div>
 
         </div>
 
@@ -883,7 +895,7 @@ function rr(ids){const a=ids.slice();if(a.length%2)a.push(null);const n=a.length
  for(let r=0;r<n-1;r++){for(let i=0;i<n/2;i++){const x=a[i],y=a[n-1-i];if(x!=null&&y!=null)o.push([x,y])}a.splice(1,0,a.pop())}return o}
 function makeKO(seeds){let size=1;while(size<seeds.length)size*=2;const n=Math.log2(size);S.ko={size};
  const nm=r=>r==n-1?'Finále':r==n-2?'Semifinále':r==n-3?'Štvrťfinále':'Kolo '+(r+1);
- for(let r=0;r<n;r++){if(r==n-1&&n>=2&&(n>=3||seeds.length>=4))S.m.push(mkTh(n));for(let i=0;i<size/2**(r+1);i++){const o={id:'k'+r+'-'+i,ko:1,r,i,a:null,b:null,sa:0,sb:0,st:'UP',stage:nm(r)};
+ for(let r=0;r<n;r++){if(r==n-1&&n>=2&&S.rules.third!==false&&(n>=3||seeds.length>=4))S.m.push(mkTh(n));for(let i=0;i<size/2**(r+1);i++){const o={id:'k'+r+'-'+i,ko:1,r,i,a:null,b:null,sa:0,sb:0,st:'UP',stage:nm(r)};
   if(r==0){o.a=seeds[i];const b=seeds[size-1-i];o.b=b===undefined?null:b;if(o.b==null)o.st='BYE'}
   S.m.push(o)}}}
 function createSchedule(){const T=S.teams.length;if(T<2)return toast('Najprv vygeneruj tímy');
@@ -1020,10 +1032,11 @@ function setStart(v){const m=/^(\d{1,2}):(\d{2})/.exec(v||'');if(!m)return;S.rul
 function stepStart(d){S.rules.start=(((ST()+d)%1440)+1440)%1440;renderAll()}
 function adjustRule(k,d){S.rules[k]=Math.max(0,Math.min(5,S.rules[k]+d));renderAll();toast('Bodovanie aktualizované')}
 function togglePenalties(){S.rules.pen=!S.rules.pen;renderAll()}
+function toggleThird(){if(S.rules.third!==false){const th=S.m.find(m=>m.th);if(th&&(th.st==='FIN'||th.st==='LIVE')&&!confirm('Zápas o 3. miesto už má výsledok. Vypnutím sa zmaže. Pokračovať?'))return;S.rules.third=false;S.m=S.m.filter(m=>!m.th)}else{S.rules.third=true;ensureTh(true)}renderAll()}
 let gpend=null;
 const touched=()=>S.m.some(m=>m.st!=='UP'&&m.st!=='BYE'&&m.st!=='SKIP');
-function guarded(key,fn,blk){if(touched()&&gpend!==key){gpend=key;toast('Zmena zmaže výsledky – klikni znova');setTimeout(()=>{if(gpend===key)gpend=null},3000);if(blk)blk();return}gpend=null;fn()}
-function setTournamentFormat(f){guarded('f'+f,()=>{S.fmt=f;S.teams.length?createSchedule():renderAll();toast('Prepnuté na: '+f)})}
+function guarded(key,fn,blk){if(touched()){toast('Turnaj už má výsledky – formát a skupiny sa nedajú meniť. Použi Reset turnaja (Formát, úplne dole).');if(blk)blk();return}fn()}
+function setTournamentFormat(f){if(f===S.fmt)return;guarded('f'+f,()=>{S.fmt=f;S.teams.length?createSchedule():renderAll();toast('Prepnuté na: '+f)})}
 function setRounds(v){guarded('rr'+v,()=>{S.rules.rr=+v;S.teams.length?createSchedule():renderAll();toast('Rozpis prepočítaný')},renderRules)}
 function setGroups(v){if(S.teams.length&&v>S.teams.length>>1)return toast('Na '+v+' skupín treba aspoň '+2*v+' tímov');guarded('g'+v,()=>{S.rules.groups=v;S.teams.length?createSchedule():renderAll();toast('Rozpis prepočítaný')})}
 function setAdv(v){guarded('a'+v,()=>{S.rules.adv=v;S.teams.length?createSchedule():renderAll();toast('Rozpis prepočítaný')})}
@@ -1034,7 +1047,7 @@ function renderGrp(){}
 function resetData(empty){const f=fresh();if(!empty){f.players=NAMES.map((n,i)=>({id:i+1,name:n,rating:RT[i],goals:0,assists:0,cards:0,team:-1}));if(rEnsureT(f))G.rts=Date.now()}S=f;if(!empty){generateBalancedTeams(false);createSchedule()}renderAll();toast(empty?'Všetky dáta vymazané':'Načítané vzorové dáta')}
 function renderRules(){const r=S.rules;const dr=$('durRange');if(document.activeElement!==dr)dr.value=r.dur;previewDur(r.dur);$('startTime').value=hm(ST());$('startDisplay').textContent=hm(ST());
  $('ruleWinPts').textContent=r.winPts;$('ruleDrawPts').textContent=r.drawPts;$('advancingSelect').value=r.adv;$('groupsSelect').value=r.groups;$('roundsSelect').value=r.rr||1;
- $('penaltiesToggle').className='w-11 h-6 rounded-full p-0.5 transition flex items-center '+(r.pen?'bg-emerald-500 justify-end':'bg-[#27272C] justify-start');
+ $('thirdToggle').className='w-11 h-6 rounded-full p-0.5 transition flex items-center '+(r.third!==false?'bg-emerald-500 justify-end':'bg-[#27272C] justify-start');$('penaltiesToggle').className='w-11 h-6 rounded-full p-0.5 transition flex items-center '+(r.pen?'bg-emerald-500 justify-end':'bg-[#27272C] justify-start');
  let tot=S.m.filter(m=>m.st!=='BYE'&&m.st!=='SKIP').length;if(!S.ko&&S.fmt==='Skupiny + Play-off'&&S.groups.length)tot+=Math.max(0,S.groups.length*r.adv-1);
  const min=tot*(r.dur+1)-(tot?1:0),e=ST()+min;
  $('previewTotalMatches').textContent=tot;$('previewTotalTime').textContent=tot?(min/60|0)+'h '+min%60+'m':'-';
@@ -1060,6 +1073,7 @@ function renderPw(){const hint='<p class="text-[10px] text-[#8E8E93]">Heslo chr�
  else if(pwMode==='avatar'){const p=rById(editR)||{id:'x',name:''};h=head('Avatar hráča')+`<div class="flex items-center gap-3"><div class="shrink-0">${av(p,76)}</div><div class="min-w-0"><div class="text-sm font-bold text-white truncate">${esc(p.name)}</div><div class="text-[11px] text-[#8E8E93]">Vyber avatar futbalistu alebo nahraj fotku</div></div></div><div class="grid grid-cols-6 gap-2.5">${Array.from({length:12},(_,i)=>`<button onclick="setAv(${i})" class="rounded-full justify-self-center" style="${!p.photo&&avIdx(p)===i?'box-shadow:0 0 0 3px #34d399':''}">${av({av:i},46)}</button>`).join('')}</div><label class="w-full flex items-center justify-between px-3.5 py-3 rounded-xl bg-[#222227] text-white text-xs font-semibold cursor-pointer"><span>📷 Vybrať alebo odfotiť fotku</span><input type="file" accept="image/*" class="hidden" onchange="pickPhoto(this)"></label>`+(p.photo?M('delPhoto()','🗑 Odstrániť fotku'):'')+B('closePw','Hotovo')}
  else if(pwMode==='sync')h=syncHTML(head,B,M);
  else if(pwMode==='syncjoin'){const j=pendingSync||{};h=head('Pripojiť k synchronizácii')+`<p class="text-[11px] text-[#8E8E93]">Kód synchronizácie je predvyplnený. Turnaje na tomto zariadení sa zlúčia s turnajmi v zdieľanej databáze.</p><input id="syCode" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(j.c||'')}" class="w-full bg-[#222227] text-white text-sm px-3 py-3 rounded-xl border border-white/10 outline-none focus:border-emerald-500">`+B('joinSyncLink','Pripojiť')}
+ else if(pwMode==='resetpw')h=head('Reset turnaja')+`<p class="text-[11px] text-[#8E8E93]">Zmaže všetky výsledky, play-off, štatistiky hráčov aj víťaza. Tímy, hráči a nastavenia ostanú. Túto akciu nejde vrátiť späť.</p>`+I('pwIn','Heslo')+B('doReset','Resetovať turnaj','bg-rose-500/90 text-white');
  else if(pwMode==='icon')h=head('Ikonka turnaja')+`<div class="grid grid-cols-7 gap-1.5">${iconGrid((curT()||{}).icon||0,'setTIcon')}</div>`;
  else h=head(G.pw?'Zmeniť heslo':'Nastaviť heslo')+(G.pw?I('pwOld','Aktuálne heslo'):'')+I('pwNew',G.pw?'Nové heslo (prázdne = zrušiť heslo)':'Nové heslo (aspoň 4 znaky)')+I('pwNew2','Nové heslo znova')+B('savePw',G.pw?'Uložiť zmenu':'Nastaviť heslo')+hint;
  $('pwBody').innerHTML=h;if(pwMode==='share')shareFill();if(pwMode==='sync'&&SYNC)syncFill()}
@@ -1310,7 +1324,7 @@ function shareNative(){if(!shLink)return toast('Najprv zadaj odkaz na apku');
 async function checkShareHash(){try{const m=/^#share=(.+)$/.exec(location.hash);if(!m)return;const o=await unpack(m[1]);
  try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
  stageRestore(JSON.stringify(o));if(pendingRestore){pendingRestore.share=true;renderPw();sheet('pwBackdrop','pwSheet',1)}}catch(e){}}
-['setTournamentFormat','setGroups','setAdv','applyRules','generateBalancedTeams','setGenTeamCount','renameTeam','createScheduleFromTeams','openMatchModal','addGoalToMatch','toggleFinish','openAddPlayerModal','confirmAddPlayer','delPlayer','setPTeam','setRating','adjustPlayerStat','setMatchDuration','adjustRule','togglePenalties','resetData','renameTournament','setCap','drawOrder','setTIcon','applyOrder','openEditPlayer','savePlayerName'].forEach(n=>{const f=globalThis[n];globalThis[n]=function(){if(S.locked){toast('Turnaj je zamknutý 🔒');renderAll();return}return f.apply(this,arguments)}});
+['setTournamentFormat','setGroups','setAdv','applyRules','generateBalancedTeams','setGenTeamCount','renameTeam','createScheduleFromTeams','openMatchModal','addGoalToMatch','toggleFinish','delPlayer','setPTeam','setRating','adjustPlayerStat','setMatchDuration','adjustRule','togglePenalties','toggleThird','resetData','renameTournament','setCap','drawOrder','setTIcon','applyOrder'].forEach(n=>{const f=globalThis[n];globalThis[n]=function(){if(S.locked){toast('Turnaj je zamknutý 🔒');renderAll();return}return f.apply(this,arguments)}});
 function fitScroll(){try{const v=$('mainViewport'),nb=$('mainNav'),nav=nb.offsetWidth>nb.offsetHeight?nb.offsetHeight:0,k=[...v.children].filter(c=>c.offsetHeight>0),l=k[k.length-1];
  if(!l||!nav||v.clientHeight<150){v.style.overflowY='auto';return}const cb=l.getBoundingClientRect().bottom-v.getBoundingClientRect().top+v.scrollTop,need=cb>v.clientHeight-nav-12;
  v.style.overflowY=need?'auto':'hidden';if(!need)v.scrollTop=0}catch(e){}}
@@ -1572,9 +1586,9 @@ function closePicker(){const o=$('pickOv');if(o)o.remove();renderAll()}
 /* ===== Zápas o 3. miesto ===== */
 function mkTh(n){return{id:'k-th',ko:1,th:1,r:n,i:0,a:null,b:null,sa:0,sb:0,st:'UP',stage:'O 3. miesto'}}
 function lose(m){if(!m||m.st!=='FIN')return null;const w=win(m);return w==null?null:(w===m.a?m.b:m.a)}
-function ensureTh(){if(!S.ko||S.m.some(m=>m.th))return;const n=Math.log2(S.ko.size);if(n<2)return;
+function ensureTh(force){if(!S.ko||S.rules.third===false||S.m.some(m=>m.th))return;const n=Math.log2(S.ko.size);if(n<2)return;
  const sf=S.m.filter(m=>m.ko&&!m.th&&m.r==n-2),fin=S.m.find(m=>m.ko&&!m.th&&m.r==n-1);
- if(sf.length<2||sf.some(m=>m.st==='BYE')||!fin||fin.st==='FIN')return;
+ if(sf.length<2||sf.some(m=>m.st==='BYE')||!fin||(fin.st==='FIN'&&!force))return;
  const i=S.m.indexOf(fin);S.m.splice(i,0,mkTh(n))}
 function thSkip(id,v){const m=S.m.find(x=>x.id===id);if(!m)return;
  if(v){if(m.st==='LIVE'&&(m.sa||m.sb)&&!confirm('Zápas už beží. Označiť ako „nehralo sa“?'))return;m.st='SKIP';m.sa=0;m.sb=0;m.pw=null;m.t0=0;m.tl=null;if(cur===id)closeMatchModal()}
@@ -1590,6 +1604,12 @@ function alarmStart(m){alarmStop();ALM={id:m.id,n:0};const o=document.createElem
  $('phoneScreen').appendChild(o);alarmTone();ALM.iv=setInterval(()=>{ALM.n++;if(ALM.n>=14)return alarmStop();alarmTone()},1500)}
 function alarmStop(){if(ALM){clearInterval(ALM.iv);ALM=null}const o=$('alarmOv');if(o)o.remove()}
 setInterval(()=>{if(!S||!S.m)return;S.m.forEach(m=>{if(m.t0&&tmLeft(m)<=0){m.tl=0;m.t0=0;save();alarmStart(m);if(lbOn&&cur===m.id){const b=$('liveBoard');b.classList.add('lb-flash');setTimeout(()=>b.classList.remove('lb-flash'),3000)}}});if(lbOn)tmDraw()},250);
+
+/* ===== Reset turnaja (chránený heslom) ===== */
+function resetTournament(){if(!curT())return toast('Najprv otvor turnaj');if(!G.pw){toast('Najprv nastav heslo – reset sa potvrdzuje ním');return openPw('settings')}openPw('resetpw')}
+function doReset(){if(pwh($('pwIn').value)!==G.pw)return toast('Nesprávne heslo');
+ S.m=[];S.ko=null;S.champId=null;S.locked=false;S.lockedAt=null;S.players.forEach(p=>{p.goals=0;p.assists=0;p.cards=0});
+ if(S.teams.length)createSchedule();closePw();renderAll();toast('Turnaj bol resetovaný')}
 </script>
 </body>
 </html>
