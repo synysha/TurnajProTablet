@@ -916,7 +916,12 @@ function toTeams(){
  setGenTab('teams');$('mainViewport').scrollTop=0
 }
 function clearTeams(){S.teams=[];S.draw=null;S.players.forEach(p=>p.team=-1)}
+function captainConflict(ids,moveId,target){
+ const teams=S.players.filter(p=>isOn(p)&&ids.includes(p.id)).map(p=>p.id===moveId?target:p.team).filter(t=>t>=0)
+ return new Set(teams).size!==teams.length
+}
 function validTeams(){
+ if(captainConflict(caps())){toast('Dvaja kapitáni sú v jednom tíme. Vygeneruj tímy znova.');return false}
  if(!validCount())return false
  const ps=S.players.filter(isOn)
  if(S.teams.length===S.nt&&ps.every(p=>S.teams[p.team])&&S.teams.every((_,i)=>ps.some(p=>p.team===i)))return true
@@ -943,37 +948,59 @@ function renderSetup(){
 }
 // Keep squad sizes within one. Improve the snake draft by swaps, then
 // search for floor/ceil totals, skipping equivalent partial squads.
-function balance(players,k){
+function balance(players,k,captainIds=[]){
  const ps=shuf(players).sort((a,b)=>b.rating-a.rating),w=ps.map(p=>Number(p.rating))
  const sums=Array(k).fill(0),sizes=sums.slice()
  const team=w.map((v,i)=>{const j=Math.floor(i/k)%2?k-1-i%k:i%k;sums[j]+=v;sizes[j]++;return j})
+ // Reserve one slot per captain before optimizing the snake draft.
+ const captains=new Set(captainIds),isCap=ps.map(p=>captains.has(p.id))
+ const occupied=Array(k).fill(0)
+ function swap(i,j){
+  const a=team[i],b=team[j],d=w[i]-w[j],delta=isCap[i]-isCap[j]
+  occupied[a]-=delta;occupied[b]+=delta
+  sums[a]-=d;sums[b]+=d;team[i]=b;team[j]=a
+ }
+ isCap.forEach((c,i)=>{if(c)occupied[team[i]]++})
+ isCap.forEach((c,i)=>{
+  if(!c||occupied[team[i]]<2)return
+  // At most k captains and no empty teams, so a free team exists.
+  let best=-1
+  team.forEach((t,j)=>{
+   if(!occupied[t]&&(best<0||Math.abs(w[i]-w[j])<Math.abs(w[i]-w[best])))best=j
+  })
+  swap(i,best)
+ })
  const avg=w.reduce((s,v)=>s+v,0)/k,lo=Math.floor(avg),hi=Math.ceil(avg)
  const optimal=()=>sums.every(s=>s>=lo&&s<=hi)
  for(let pass=0;pass<100&&!optimal();pass++){
   let best=0,pair
   for(let i=0;i<w.length;i++)for(let j=0;j<i;j++){
+   if(isCap[i]!==isCap[j]&&occupied[isCap[i]?team[j]:team[i]])continue
    const d=w[i]-w[j],gain=d*(sums[team[i]]-sums[team[j]]-d)
    if(gain>best){best=gain;pair=[i,j]}
   }
   if(!pair)break
-  const [i,j]=pair,d=w[i]-w[j]
-  sums[team[i]]-=d;sums[team[j]]+=d;[team[i],team[j]]=[team[j],team[i]]
+  swap(...pair)
  }
  if(!optimal()&&ps.length<=100){
   const left=sizes.slice(),totals=Array(k).fill(0),trial=[]
+  const taken=Array(k).fill(false)
   let budget=60000
   function solve(i){
    if(--budget<0)return false
    if(i===w.length)return true
    const seen=new Set()
    for(let j=0;j<k;j++){
-    const key=left[j]+','+totals[j]
+    if(isCap[i]&&taken[j])continue
+    const key=left[j]+','+totals[j]+','+taken[j]
     if(!left[j]||seen.has(key))continue
     seen.add(key)
     const v=totals[j]+w[i],r=left[j]-1
     if(v+r*w[w.length-1]>hi||v+r*w[i]<lo)continue
     trial[i]=j;left[j]--;totals[j]=v
+    if(isCap[i])taken[j]=true
     if(solve(i+1))return true
+    if(isCap[i])taken[j]=false
     left[j]++;totals[j]-=w[i]
    }
    return false
@@ -985,7 +1012,7 @@ function balance(players,k){
 function generateBalancedTeams(notify=true){const k=S.nt,P=S.players.filter(isOn);
  if(P.length<k)return toast('Vyber aspoň '+k+' hráčov (Vybrať hráčov)');S.players.forEach(p=>{if(!isOn(p))p.team=-1});
  const old=S.teams.map(t=>t.name);S.teams=Array.from({length:k},(_,i)=>({name:old[i]||'Tím '+String.fromCharCode(65+i)}));
- balance(P,k);
+ balance(P,k,caps());
  S.draw=null; S.groups=[];S.m=[];S.ko=null;renderAll();if(notify)toast('Vygenerované '+k+' vyvážené tímy')}
 function setGenTeamCount(n){if(n===S.nt||!canPrepare())return;clearTeams();S.nt=n;renderAll()}
 function renameTeam(i,v){S.teams[i].name=v.trim()||'Tím '+String.fromCharCode(65+i);renderAll()}
@@ -1073,7 +1100,16 @@ function renderGenTab(){const t=hasT()?(S.gtab||'teams'):'players',L={teams:hasT
  $('playerPick').classList.toggle('hidden',!hasT()||t!=='players'); $('gen-teams').classList.toggle('hidden',t!=='teams');$('playersSection').classList.toggle('hidden',t!=='players');$('draftSection').classList.toggle('hidden',t!=='draft');
  for(const k in L){$('gsub-'+k).textContent=L[k];$('gsub-'+k).className='py-1.5 text-xs rounded-lg transition '+(k===t?'font-semibold bg-[#27272C] text-white shadow-sm':'font-medium text-[#8E8E93]')}}
 function caps(){const n=S.nt;S.caps=(S.caps||[]).slice(0,n);while(S.caps.length<n)S.caps.push(null);S.caps=S.caps.map(id=>S.players.some(p=>p.id===id&&isOn(p))?id:null);return S.caps}
-function setCap(i,v){caps();S.caps[i]=v?+v:null;S.order=[];renderAll()}
+function setCap(i,v){
+ const next=caps().slice();next[i]=v?+v:null
+ if(v&&captainConflict(next)){
+  if(S.m.length){renderDraft();return toast('Tento tím už má kapitána.')}
+  if(!confirm('Tento tím už má kapitána. Zrušiť aktuálne rozdelenie tímov a ponechať nového kapitána?'))return renderDraft()
+  clearTeams()
+  toast('Kapitáni budú v rôznych tímoch. Vygeneruj tímy znova.')
+ }
+ S.caps=next;S.order=[];renderAll()
+}
 function drawOrder(){const c=caps().filter(x=>x!=null);if(c.length<2)return toast('Vyber aspoň 2 kapitánov');S.order=shuf(c);renderAll()}
 function renderDraft(){const c=caps(),ord=(S.order||[]).filter(id=>c.includes(id)),W=['prvý','druhý','tretí'];
  $('draftSection').innerHTML=`<div class="surface-card rounded-2xl p-3.5 space-y-2.5"><div class="flex items-center justify-between"><span class="text-xs font-semibold text-white">Kapitáni</span><span class="text-[10px] text-[#8E8E93]">počet = počet tímov (${S.nt})</span></div>${c.map((id,i)=>`<div class="flex items-center gap-2"><span class="w-16 shrink-0 text-[11px] text-[#8E8E93]">Kapitán ${i+1}</span><select onchange="setCap(${i},this.value)" class="flex-1 min-w-0 ${SEL}"><option value="">— vyber —</option>${S.players.filter(p=>isOn(p)&&(p.id===id||!c.includes(p.id))).map(p=>`<option value="${p.id}" ${p.id===id?'selected':''}>${esc(p.name)}</option>`).join('')}</select></div>`).join('')}<button onclick="drawOrder()" class="w-full py-2.5 rounded-xl bg-emerald-500 text-black font-bold text-xs active:scale-[0.99] transition">🎲 Vylosovať poradie výberu</button></div>`+(ord.length?`<div class="surface-card rounded-2xl p-3.5 space-y-2 shuffling"><div class="text-xs font-semibold text-white pb-2 hairline-b">Poradie výberu hráčov</div>${ord.map((id,i)=>`<div class="flex items-center gap-3 text-xs"><span class="w-6 h-6 rounded-lg bg-emerald-500/15 text-emerald-400 font-bold flex items-center justify-center">${i+1}</span><span class="text-white font-semibold">${esc(pById(id).name)}</span><span class="text-[10px] text-[#8E8E93]">vyberá ako ${W[i]||(i+1)+'.'}</span></div>`).join('')}</div>`:'')}
@@ -1101,7 +1137,9 @@ const pById=id=>S.players.find(p=>p.id===id);
 function togglePlayer(id){const p=pById(id);if(!p)return;p.on=!isOn(p);if(!p.on)p.team=-1;renderAll()}
 function setAllPlayers(v){S.players.forEach(p=>{p.on=v;if(!v)p.team=-1});renderAll()}
 function delPlayer(id){S.players=S.players.filter(p=>p.id!==id);renderAll()}
-function setPTeam(id,v){if(!canPrepare())return renderAll();S.draw=null;pById(id).team=+v;renderAll()}
+function setPTeam(id,v){
+ if(captainConflict(caps(),+id,+v)){renderPlayers();return toast('V jednom tíme môže byť len jeden kapitán.')}
+ if(!canPrepare())return renderAll();S.draw=null;pById(id).team=+v;renderAll()}
 function setRating(id,v){pById(id).rating=+v;renderAll()}
 function adjustPlayerStat(id,d){const p=S.players.find(x=>x.id===id);if(p){p[S.stat]=Math.max(0,p[S.stat]+d);renderAll()}}
 
