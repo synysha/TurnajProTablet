@@ -290,6 +290,21 @@ html{background:#0D0D0F}
 .pk-row.on{background:rgba(16,185,129,.13);border-color:rgba(16,185,129,.45)}
 .pk-n{flex:1;min-width:0;color:#fff;font-weight:700;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pk-empty{grid-column:1/-1;text-align:center;color:#8E8E93;padding:30px 0;font-size:13px}
+
+.ko-b{border-color:rgba(205,127,50,.6)!important;background:linear-gradient(160deg,#2a1c10 0%,#18181B 55%)!important}
+.ko-chip-b{background:rgba(205,127,50,.22);color:#e0a060}
+.ko-bronze{background:rgba(205,127,50,.15);color:#e0a060}
+.th-btn{display:block;width:100%;margin-top:10px;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.09);color:#e5e7eb;font-weight:700;font-size:12px}
+.th-skip{opacity:.5}
+.th-block{padding-top:6px}
+.fth-row{margin-top:2.4vmin;display:flex;flex-direction:column;align-items:center;gap:1vmin;width:min(100%,360px)}
+.fth-skip{color:#fbbf24;font-weight:800;border:1px dashed rgba(251,191,36,.5);border-radius:14px;padding:12px 24px;font-size:clamp(14px,2.4vmin,22px)}
+.ch-bronze{color:#e0a060;font-weight:700;font-size:clamp(13px,2.4vmin,22px);animation:finIn .6s .9s both}
+#alarmOv{position:absolute;inset:0;z-index:95;background:rgba(76,5,25,.97);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2.4vmin;padding:4vmin;text-align:center;animation:endflash .6s infinite}
+.al-ico{font-size:clamp(70px,16vmin,160px);line-height:1}
+.al-t{color:#fff;font-weight:900;font-size:clamp(34px,10vmin,110px);letter-spacing:.04em}
+.al-m{color:#fecdd3;font-size:clamp(18px,4vmin,40px);font-weight:700}
+.al-b{font-size:clamp(16px,3vmin,26px)!important;padding:16px 40px!important}
 /* ===== Posuvník a kroky ===== */
 input[type="range"].rng{-webkit-appearance:none;appearance:none;height:12px;width:auto;border-radius:999px;outline:none;background:linear-gradient(to right,#10b981 var(--p,25%),#27272C var(--p,25%));touch-action:pan-y}
 input[type="range"].rng::-webkit-slider-thumb{-webkit-appearance:none;width:34px;height:34px;border-radius:50%;background:#fff;border:4px solid #10b981;box-shadow:0 2px 10px rgba(0,0,0,.6)}
@@ -867,9 +882,9 @@ function rr(ids){const a=ids.slice();if(a.length%2)a.push(null);const n=a.length
  for(let r=0;r<n-1;r++){for(let i=0;i<n/2;i++){const x=a[i],y=a[n-1-i];if(x!=null&&y!=null)o.push([x,y])}a.splice(1,0,a.pop())}return o}
 function makeKO(seeds){let size=1;while(size<seeds.length)size*=2;const n=Math.log2(size);S.ko={size};
  const nm=r=>r==n-1?'Finále':r==n-2?'Semifinále':r==n-3?'Štvrťfinále':'Kolo '+(r+1);
- for(let r=0;r<n;r++)for(let i=0;i<size/2**(r+1);i++){const o={id:'k'+r+'-'+i,ko:1,r,i,a:null,b:null,sa:0,sb:0,st:'UP',stage:nm(r)};
+ for(let r=0;r<n;r++){if(r==n-1&&n>=2&&(n>=3||seeds.length>=4))S.m.push(mkTh(n));for(let i=0;i<size/2**(r+1);i++){const o={id:'k'+r+'-'+i,ko:1,r,i,a:null,b:null,sa:0,sb:0,st:'UP',stage:nm(r)};
   if(r==0){o.a=seeds[i];const b=seeds[size-1-i];o.b=b===undefined?null:b;if(o.b==null)o.st='BYE'}
-  S.m.push(o)}}
+  S.m.push(o)}}}
 function createSchedule(){const T=S.teams.length;if(T<2)return toast('Najprv vygeneruj tímy');
  S.m=[];S.groups=[];S.ko=null;const ids=shuf([...Array(T).keys()]);let n=0;
  if(S.fmt==='Pavúk KO')makeKO(ids);
@@ -888,21 +903,21 @@ function sync(){const gm=S.m.filter(m=>!m.ko);
  if(S.fmt==='Skupiny + Play-off'&&S.groups.length){const done=gm.length&&gm.every(m=>m.st==='FIN');
   if(S.ko&&!done){S.m=gm;S.ko=null}
   else if(!S.ko&&done){const tb=S.groups.map((_,g)=>stand(g)),seeds=[];for(let r=0;r<S.rules.adv;r++)tb.forEach(t=>t[r]&&seeds.push(t[r].t));if(seeds.length>1){makeKO(seeds);if(APPREADY)setTimeout(showGroupFinale,300)}}}
- if(S.ko){const K=S.m.filter(m=>m.ko);K.forEach(m=>{if(m.r==0)return;const a=win(K.find(x=>x.r==m.r-1&&x.i==2*m.i)),b=win(K.find(x=>x.r==m.r-1&&x.i==2*m.i+1));
-  if(m.a!==a||m.b!==b){m.a=a;m.b=b;m.sa=0;m.sb=0;m.st='UP';m.pw=null;m.tl=null;m.t0=0}})}
+ if(S.ko){ensureTh();const K=S.m.filter(m=>m.ko);K.forEach(m=>{if(m.r==0)return;let a,b;if(m.th){const sf=K.filter(x=>!x.th&&x.r==m.r-2).sort((x,y)=>x.i-y.i);a=lose(sf[0]);b=lose(sf[1])}else{a=win(K.find(x=>!x.th&&x.r==m.r-1&&x.i==2*m.i));b=win(K.find(x=>!x.th&&x.r==m.r-1&&x.i==2*m.i+1))};
+  if(m.a!==a||m.b!==b){m.a=a;m.b=b;m.sa=0;m.sb=0;if(m.st!=='SKIP')m.st='UP';m.pw=null;m.tl=null;m.t0=0}})}
  champCheck()}
-function slots(){const o={};let k=0;S.m.forEach(m=>{if(m.st!=='BYE'){const t=ST()+k*(S.rules.dur+1);o[m.id]={t:hm(t)};k++}});return o}
+function slots(){const o={};let k=0;S.m.forEach(m=>{if(m.st!=='BYE'&&m.st!=='SKIP'){const t=ST()+k*(S.rules.dur+1);o[m.id]={t:hm(t)};k++}});return o}
 
-function renderMatches(){const sl=slots(),rk={LIVE:0,UP:1,FIN:2},L=S.m.filter(m=>m.st!=='BYE').sort((a,b)=>rk[a.st]-rk[b.st]);
+function renderMatches(){const sl=slots(),rk={LIVE:0,UP:1,FIN:2,SKIP:3},L=S.m.filter(m=>m.st!=='BYE').sort((a,b)=>rk[a.st]-rk[b.st]);
  $('currentFormatLabel').textContent='Formát: '+S.fmt;
  document.querySelectorAll('.format-pill').forEach(p=>p.className='format-pill px-3 py-1.5 rounded-full text-[11px] whitespace-nowrap transition '+(p.dataset.format===S.fmt?'font-semibold bg-white text-black':'font-medium surface-card text-[#8E8E93]'));
  $('liveBadge').style.display=S.m.some(m=>m.st==='LIVE')?'':'none';
- const kkey=m=>m.stage==='Finále'?'f':m.stage==='Semifinále'?'s':m.stage==='Štvrťfinále'?'q':'o',RRn=()=>S.rules.rr||1,stageChip=m=>`<span class="ko-chip ko-chip-${kkey(m)}">${m.stage}</span>`,sec=t=>`<div class="msec">${t}</div>`;
+ const kkey=m=>m.th?'b':m.stage==='Finále'?'f':m.stage==='Semifinále'?'s':m.stage==='Štvrťfinále'?'q':'o',RRn=()=>S.rules.rr||1,stageChip=m=>`<span class="ko-chip ko-chip-${kkey(m)}">${m.stage}</span>`,sec=t=>`<div class="msec">${t}</div>`;
  const card=(m,gi)=>{
-  const live=m.st==='LIVE',fin=m.st==='FIN',s=sl[m.id],
-  badge=live?'<span class="inline-flex items-center gap-1.5 text-[10px] font-bold text-emerald-400 bg-emerald-500/15 px-2 py-0.5 rounded-full"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400 live-dot"></span> LIVE</span>':fin?'<span class="text-[10px] font-semibold text-[#8E8E93] bg-white/5 px-2 py-0.5 rounded-full">Ukončené</span>':`<span class="text-[10px] font-medium text-[#8E8E93]">${s.t}</span>`,
-  row=(t,x)=>`<div class="flex items-center justify-between"><div class="flex items-center gap-2.5"><div class="w-6 h-6 rounded-lg bg-white/10 text-white text-[10px] font-bold flex items-center justify-center">${code(t)}</div><span class="text-xs font-semibold text-white">${t==null?'Čaká sa':tn(t)}</span></div><span class="text-sm font-extrabold ${live?'text-emerald-400':'text-white'}">${m.st==='UP'?'-':x}</span></div>`;
-  return `<div onclick="openMatchModal('${m.id}')" class="surface-card surface-card-hover rounded-2xl p-3.5 cursor-pointer transition ${live?'border-emerald-500/35':''}${m.ko?' ko-card ko-'+kkey(m):' gm gm-'+((m.g|0)%4)+(S.groups.length==1&&gi%2?' gm-alt':'')}"><div class="flex items-center justify-between text-[11px] text-[#8E8E93] pb-2.5 hairline-b"><span class="font-medium">${m.ko?stageChip(m):`<span class="gm-st">${m.stage}${RRn()>1&&m.rd?' • '+m.rd+'. kolo':''}</span>`} • ${s.t}</span>${badge}</div><div class="pt-2.5 space-y-2">${row(m.a,m.sa+pn(m,'a'))}${row(m.b,m.sb+pn(m,'b'))}</div>${m.pw?`<div class="ko-pen">Penalty ${m.pa} : ${m.pb}</div>`:''}${m.ko&&m.stage==='Finále'&&fin&&win(m)!=null?`<div class="ko-champ">🏆 Víťaz: ${tn(win(m))}</div>`:''}</div>`};
+  const live=m.st==='LIVE',fin=m.st==='FIN',s=sl[m.id]||{t:'–'},
+  badge=live?'<span class="inline-flex items-center gap-1.5 text-[10px] font-bold text-emerald-400 bg-emerald-500/15 px-2 py-0.5 rounded-full"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400 live-dot"></span> LIVE</span>':m.st==='SKIP'?'<span class="text-[10px] font-bold text-amber-400 bg-amber-500/15 px-2 py-0.5 rounded-full">Nehralo sa</span>':fin?'<span class="text-[10px] font-semibold text-[#8E8E93] bg-white/5 px-2 py-0.5 rounded-full">Ukončené</span>':`<span class="text-[10px] font-medium text-[#8E8E93]">${s.t}</span>`,
+  row=(t,x)=>`<div class="flex items-center justify-between"><div class="flex items-center gap-2.5"><div class="w-6 h-6 rounded-lg bg-white/10 text-white text-[10px] font-bold flex items-center justify-center">${code(t)}</div><span class="text-xs font-semibold text-white">${t==null?'Čaká sa':tn(t)}</span></div><span class="text-sm font-extrabold ${live?'text-emerald-400':'text-white'}">${m.st==='UP'||m.st==='SKIP'?'-':x}</span></div>`;
+  return `<div onclick="openMatchModal('${m.id}')" class="surface-card surface-card-hover rounded-2xl p-3.5 cursor-pointer transition ${live?'border-emerald-500/35':''}${(m.ko?' ko-card ko-'+kkey(m)+(m.st==='SKIP'?' th-skip':''):' gm gm-'+((m.g|0)%4)+(S.groups.length==1&&gi%2?' gm-alt':''))}"><div class="flex items-center justify-between text-[11px] text-[#8E8E93] pb-2.5 hairline-b"><span class="font-medium">${m.ko?stageChip(m):`<span class="gm-st">${m.stage}${RRn()>1&&m.rd?' • '+m.rd+'. kolo':''}</span>`} • ${s.t}</span>${badge}</div><div class="pt-2.5 space-y-2">${row(m.a,m.sa+pn(m,'a'))}${row(m.b,m.sb+pn(m,'b'))}</div>${m.pw?`<div class="ko-pen">Penalty ${m.pa} : ${m.pb}</div>`:''}${m.ko&&m.stage==='Finále'&&fin&&win(m)!=null?`<div class="ko-champ">🏆 Víťaz: ${tn(win(m))}</div>`:''}${m.th&&fin&&win(m)!=null?`<div class="ko-champ ko-bronze">🥉 3. miesto: ${tn(win(m))}</div>`:''}${m.th?(m.st==='SKIP'?`<button onclick="event.stopPropagation();thSkip('${m.id}',0)" class="th-btn">↺ Obnoviť zápas</button>`:m.st!=='FIN'?`<button onclick="event.stopPropagation();thSkip('${m.id}',1)" class="th-btn">Nehralo sa</button>`:''):''}</div>`};
  const K=L.filter(m=>m.ko).sort((a,b)=>rk[a.st]-rk[b.st]||a.r-b.r),Gm=L.filter(m=>!m.ko);
  $('matchesContainer').innerHTML=!L.length?note('Zatiaľ nie je rozpis. Vygeneruj tímy a vytvor rozpis.'+(S.teams.length?'<br><button onclick="createScheduleFromTeams()" class="mt-3 px-4 py-2 rounded-xl bg-emerald-500 text-black font-bold">Vytvoriť rozpis</button>':'')):(K.length?sec('🏆 Play-off')+K.map(card).join('')+(Gm.length?sec('Skupinová fáza'):''):'')+Gm.map(card).join('')}
 
@@ -915,9 +930,10 @@ function updBFS(){const b=$('bracketFsBtn');if(b)b.classList.toggle('hidden',!(S
 function renderBracket(){const el=$('subview-bracket');updBFS();
  if(!S.ko){el.innerHTML=note(S.fmt==='Skupiny + Play-off'&&S.groups.length?'Play-off sa vygeneruje automaticky po odohraní všetkých skupinových zápasov.':S.fmt==='Každý s každým'?'Tento formát nemá play-off.':'Najprv vytvor rozpis.');return}
  const K=S.m.filter(m=>m.ko),n=Math.log2(S.ko.size);let h='';
- const card=m=>{const wn=win(m),row=(t,s,x)=>`<div class="flex justify-between items-center text-xs ${x?'pt-1.5':'pb-1.5 hairline-b'}"><span class="${t!=null&&wn===t?'text-white font-bold':'text-white/80 font-semibold'} flex items-center gap-2"><span class="w-4 h-4 rounded bg-white/10 text-white/70 text-[10px] flex items-center justify-center font-bold">${code(t)}</span>${t==null?(m.st==='BYE'?'voľno':'Čaká sa'):tn(t)}</span><span class="${m.st==='LIVE'?'text-emerald-400':'text-white'} font-bold">${m.st==='UP'||m.st==='BYE'?'-':s}</span></div>`;
+ const card=m=>{const wn=win(m),row=(t,s,x)=>`<div class="flex justify-between items-center text-xs ${x?'pt-1.5':'pb-1.5 hairline-b'}"><span class="${t!=null&&wn===t?'text-white font-bold':'text-white/80 font-semibold'} flex items-center gap-2"><span class="w-4 h-4 rounded bg-white/10 text-white/70 text-[10px] flex items-center justify-center font-bold">${code(t)}</span>${t==null?(m.st==='BYE'?'voľno':'Čaká sa'):tn(t)}</span><span class="${m.st==='LIVE'?'text-emerald-400':'text-white'} font-bold">${m.st==='UP'||m.st==='BYE'||m.st==='SKIP'?'-':s}</span></div>`;
   return `<div onclick="openMatchModal('${m.id}')" class="surface-card surface-card-hover rounded-xl p-3 ${m.st==='LIVE'?'border-emerald-500/35':''}">${row(m.a,m.sa+pn(m,'a'),0)}${row(m.b,m.sb+pn(m,'b'),1)}</div>`};
  for(let r=0;r<n;r++){const fin=r==n-1;h+=`<div class="space-y-2"><div class="text-[10px] uppercase tracking-wider font-semibold ${fin?'text-emerald-400':'text-[#8E8E93]'}">${K.find(m=>m.r==r).stage}</div><div class=\"rb\">${K.filter(m=>m.r==r).map(card).join('')}</div></div>${fin?'':'<div class="flex justify-center py-0.5"><div class="h-5 w-[1px] bg-white/25"></div></div>'}`}
+ const thm=S.m.find(m=>m.th);if(thm){const sk=thm.st==='SKIP';h+=`<div class="space-y-2 th-block"><div class="text-[10px] uppercase tracking-wider font-semibold text-amber-500">O 3. miesto</div><div class="${sk?'th-skip':''}">${card(thm)}</div>${thm.st==='FIN'&&win(thm)!=null?`<div class="ko-champ ko-bronze">🥉 3. miesto: ${tn(win(thm))}</div>`:''}${sk?`<button onclick="thSkip('${thm.id}',0)" class="th-btn">↺ Obnoviť zápas</button>`:thm.st!=='FIN'?`<button onclick="thSkip('${thm.id}',1)" class="th-btn">Nehralo sa</button>`:''}</div>`}
  const ch=win(K.find(m=>m.r==n-1));
  if(ch!=null)h+=`<div class="surface-card rounded-xl p-4 text-center border-emerald-500/30"><div class="text-[10px] uppercase tracking-wider text-emerald-400 font-semibold">Víťaz turnaja</div><div class="text-white text-lg font-extrabold mt-1">🏆 ${tn(ch)}</div></div>`;
  el.innerHTML=h}
@@ -946,7 +962,7 @@ function drawOrder(){const c=caps().filter(x=>x!=null);if(c.length<2)return toas
 function renderDraft(){const c=caps(),ord=(S.order||[]).filter(id=>c.includes(id)),W=['prvý','druhý','tretí'];
  $('draftSection').innerHTML=`<div class="surface-card rounded-2xl p-3.5 space-y-2.5"><div class="flex items-center justify-between"><span class="text-xs font-semibold text-white">Kapitáni</span><span class="text-[10px] text-[#8E8E93]">počet = počet tímov (${S.nt})</span></div>${c.map((id,i)=>`<div class="flex items-center gap-2"><span class="w-16 shrink-0 text-[11px] text-[#8E8E93]">Kapitán ${i+1}</span><select onchange="setCap(${i},this.value)" class="flex-1 min-w-0 ${SEL}"><option value="">— vyber —</option>${S.players.filter(p=>isOn(p)&&(p.id===id||!c.includes(p.id))).map(p=>`<option value="${p.id}" ${p.id===id?'selected':''}>${esc(p.name)}</option>`).join('')}</select></div>`).join('')}<button onclick="drawOrder()" class="w-full py-2.5 rounded-xl bg-emerald-500 text-black font-bold text-xs active:scale-[0.99] transition">🎲 Vylosovať poradie výberu</button></div>`+(ord.length?`<div class="surface-card rounded-2xl p-3.5 space-y-2 shuffling"><div class="text-xs font-semibold text-white pb-2 hairline-b">Poradie výberu hráčov</div>${ord.map((id,i)=>`<div class="flex items-center gap-3 text-xs"><span class="w-6 h-6 rounded-lg bg-emerald-500/15 text-emerald-400 font-bold flex items-center justify-center">${i+1}</span><span class="text-white font-semibold">${esc(pById(id).name)}</span><span class="text-[10px] text-[#8E8E93]">vyberá ako ${W[i]||(i+1)+'.'}</span></div>`).join('')}</div>`:'')}
 const curT=()=>G.list.find(x=>x.id===G.cur);
-function tInfo(d){const m=d.m||[],real=m.filter(x=>x.st!=='BYE'),fin=real.filter(x=>x.st==='FIN').length;let champ=null;
+function tInfo(d){const m=d.m||[],real=m.filter(x=>x.st!=='BYE'&&x.st!=='SKIP'),fin=real.filter(x=>x.st==='FIN').length;let champ=null;
  if(d.ko){const f=m.find(x=>x.ko&&x.r==Math.log2(d.ko.size)-1),w=win(f);if(w!=null&&d.teams[w])champ=d.teams[w].name}
  const done=champ!=null||(real.length&&fin===real.length&&d.fmt==='Každý s každým');
  return{tot:real.length,fin,champ,s:(done||d.locked)?'d':(fin||real.some(x=>x.st==='LIVE'))?'p':'n'}}
@@ -977,7 +993,7 @@ const sheet=(b,s,on)=>{const B=$(b),X=$(s);if(on){B.classList.remove('hidden');r
 function fillModal(){const m=S.m.find(x=>x.id===cur);$('modalMatchMeta').textContent=(m.st==='FIN'?'UKONČENÉ':'LIVE')+' • '+m.stage+(m.pw?' • pen. '+m.pa+':'+m.pb:'');
  $('modalTeamAName').textContent=S.teams[m.a].name;$('modalTeamBName').textContent=S.teams[m.b].name;$('modalTeamAScore').textContent=m.sa;$('modalTeamBScore').textContent=m.sb;
  $('finishBtn').textContent=m.st==='FIN'?'Znovu otvoriť zápas':'Ukončiť zápas';renderBoard()}
-function openMatchModal(id){const m=S.m.find(x=>x.id===id);if(!m||m.st==='BYE')return;if(m.a==null||m.b==null)return toast('Zápas ešte nemá obe strany');
+function openMatchModal(id){const m=S.m.find(x=>x.id===id);if(!m||m.st==='BYE')return;if(m.st==='SKIP')return toast('Zápas sa nehral – tlačidlom Obnoviť ho vrátiš');if(m.a==null||m.b==null)return toast('Zápas ešte nemá obe strany');
  if(m.st==='UP')m.st='LIVE';cur=id;fillModal();
  renderAll();sheet('matchModalBackdrop','matchModalSheet',1);modalOpen=true;syncBoard()}
 function closeMatchModal(){sheet('matchModalBackdrop','matchModalSheet',0);modalOpen=false;syncBoard()}
@@ -1004,7 +1020,7 @@ function stepStart(d){S.rules.start=(((ST()+d)%1440)+1440)%1440;renderAll()}
 function adjustRule(k,d){S.rules[k]=Math.max(0,Math.min(5,S.rules[k]+d));renderAll();toast('Bodovanie aktualizované')}
 function togglePenalties(){S.rules.pen=!S.rules.pen;renderAll()}
 let gpend=null;
-const touched=()=>S.m.some(m=>m.st!=='UP'&&m.st!=='BYE');
+const touched=()=>S.m.some(m=>m.st!=='UP'&&m.st!=='BYE'&&m.st!=='SKIP');
 function guarded(key,fn,blk){if(touched()&&gpend!==key){gpend=key;toast('Zmena zmaže výsledky – klikni znova');setTimeout(()=>{if(gpend===key)gpend=null},3000);if(blk)blk();return}gpend=null;fn()}
 function setTournamentFormat(f){guarded('f'+f,()=>{S.fmt=f;S.teams.length?createSchedule():renderAll();toast('Prepnuté na: '+f)})}
 function setRounds(v){guarded('rr'+v,()=>{S.rules.rr=+v;S.teams.length?createSchedule():renderAll();toast('Rozpis prepočítaný')},renderRules)}
@@ -1018,7 +1034,7 @@ function resetData(empty){const f=fresh();if(!empty){f.players=NAMES.map((n,i)=>
 function renderRules(){const r=S.rules;const dr=$('durRange');if(document.activeElement!==dr)dr.value=r.dur;previewDur(r.dur);$('startTime').value=hm(ST());$('startDisplay').textContent=hm(ST());
  $('ruleWinPts').textContent=r.winPts;$('ruleDrawPts').textContent=r.drawPts;$('advancingSelect').value=r.adv;$('groupsSelect').value=r.groups;$('roundsSelect').value=r.rr||1;
  $('penaltiesToggle').className='w-11 h-6 rounded-full p-0.5 transition flex items-center '+(r.pen?'bg-emerald-500 justify-end':'bg-[#27272C] justify-start');
- let tot=S.m.filter(m=>m.st!=='BYE').length;if(!S.ko&&S.fmt==='Skupiny + Play-off'&&S.groups.length)tot+=Math.max(0,S.groups.length*r.adv-1);
+ let tot=S.m.filter(m=>m.st!=='BYE'&&m.st!=='SKIP').length;if(!S.ko&&S.fmt==='Skupiny + Play-off'&&S.groups.length)tot+=Math.max(0,S.groups.length*r.adv-1);
  const min=tot*(r.dur+1)-(tot?1:0),e=ST()+min;
  $('previewTotalMatches').textContent=tot;$('previewTotalTime').textContent=tot?(min/60|0)+'h '+min%60+'m':'-';
  $('previewEndTime').textContent=tot?hm(e):'-'}
@@ -1091,11 +1107,11 @@ const backupCard=()=>{const lb=G.lastBackup,old=!lb||Date.now()-lb>6048e5;return
 function xlsData(){const t=curT()||{name:'Turnaj',created:Date.now()},sl=slots(),inf=tInfo(S),tm=i=>i==null||!S.teams[i]?'':S.teams[i].name,
  STT={UP:'Čaká',LIVE:'Live',FIN:'Ukončený',BYE:'Voľno'},out=[];
  out.push(['Prehľad',[['Turnaj',t.name],['Šport',SPORTS[t.icon||0]],['Formát',S.fmt],['Vytvorený',new Date(t.created).toLocaleDateString('sk-SK')],['Tímov',S.teams.length],['Hráčov',S.players.length],['Stav',{n:'Nezačatý',p:'Prebieha',d:'Ukončený'}[inf.s]],['Víťaz',inf.champ||'']]]);
- const mr=S.m.filter(m=>m.st!=='BYE');
+ const mr=S.m.filter(m=>m.st!=='BYE'&&m.st!=='SKIP');
  if(mr.length)out.push(['Zápasy',[['Fáza','Čas','Domáci','Skóre D','Skóre H','Hostia','Stav'],...mr.map(m=>[m.stage,sl[m.id].t,tm(m.a),m.st==='UP'?'':m.sa,m.st==='UP'?'':m.sb,tm(m.b),STT[m.st]])]]);
  if(S.groups.length){const tb=[];S.groups.forEach((_,g)=>{tb.push([S.groups.length>1?'Skupina '+'ABCD'[g]:'Tabuľka'],['#','Tím','Z','GF','GA','Rozdiel','Body']);stand(g).forEach((r,i)=>tb.push([i+1,tm(r.t),r.z,r.gf,r.ga,r.gf-r.ga,r.pts]));tb.push([])});out.push(['Tabuľky',tb])}
  const ko=S.m.filter(m=>m.ko);
- if(ko.length)out.push(['Play-off',[['Kolo','Domáci','Skóre D','Skóre H','Hostia','Víťaz'],...ko.filter(m=>m.st!=='BYE').map(m=>[m.stage,tm(m.a),m.st==='UP'?'':m.sa,m.st==='UP'?'':m.sb,tm(m.b),tm(win(m))])]]);
+ if(ko.length)out.push(['Play-off',[['Kolo','Domáci','Skóre D','Skóre H','Hostia','Víťaz'],...ko.filter(m=>m.st!=='BYE'&&m.st!=='SKIP').map(m=>[m.stage,tm(m.a),m.st==='UP'?'':m.sa,m.st==='UP'?'':m.sb,tm(m.b),tm(win(m))])]]);
  const cp=p=>(S.caps||[]).includes(p.id)?'C':'';
  if(S.teams.length)out.push(['Tímy',[['Tím','Hráč','Sila','Kapitán'],...S.teams.flatMap((T,i)=>S.players.filter(p=>p.team===i).map(p=>[T.name,p.name,p.rating,cp(p)]))]]);
  out.push(['Hráči',[['Hráč','Tím','Sila','Góly','Asistencie','Karty'],...[...S.players].sort((a,b)=>b.goals-a.goals).map(p=>[p.name,tm(p.team),p.rating,p.goals,p.assists,p.cards])]]);
@@ -1112,9 +1128,9 @@ async function exportPretty(t,base){
   ws.mergeCells(2,1,2,cols);c=ws.getCell(2,1);c.value=sub||'';c.font={size:11,color:{argb:'FFA7F3D0'}};c.fill=fill(C.ink);c.alignment={vertical:'middle',indent:1};ws.getRow(2).height=22;return ws};
  const head=(ws,r,labels,c0=1,col=C.pan)=>{labels.forEach((l,i)=>{const c=ws.getCell(r,c0+i);c.value=l;c.font={bold:true,color:{argb:C.white}};c.fill=fill(col);c.alignment={horizontal:'center',vertical:'middle'};c.border=box});ws.getRow(r).height=24};
  const cell=(ws,r,c,v,o={})=>{const x=ws.getCell(r,c);x.value=v;x.border=box;x.alignment={vertical:'middle',horizontal:o.h||'left',indent:o.h?0:1,wrapText:!!o.wrap};x.font={bold:!!o.b,color:{argb:o.fc||'FF111827'},size:o.sz||11,italic:!!o.i};if(o.bg)x.fill=fill(o.bg);return x};
- const kk=m=>m.stage==='Finále'?'f':m.stage==='Semifinále'?'s':m.stage==='Štvrťfinále'?'q':'o',KC={f:[C.goldL,C.gold],s:[C.vioL,C.vio],q:[C.skyL,C.sky],o:[C.grey,C.greyD]};
+ const kk=m=>m.th?'b':m.stage==='Finále'?'f':m.stage==='Semifinále'?'s':m.stage==='Štvrťfinále'?'q':'o',KC={b:['FFFDE7D4','FFB45309'],f:[C.goldL,C.gold],s:[C.vioL,C.vio],q:[C.skyL,C.sky],o:[C.grey,C.greyD]};
  const date=new Date(t.created).toLocaleDateString('sk-SK'),spo=SPORTS[t.icon||0];
- const real=S.m.filter(m=>m.st!=='BYE'),done=real.filter(m=>m.st==='FIN').length;
+ const all=S.m.filter(m=>m.st!=='BYE'),real=all.filter(m=>m.st!=='SKIP'),done=real.filter(m=>m.st==='FIN').length;
  // ---- Prehľad
  let ws=sheet('Prehľad',C.em,3,[30,46,4],'🏆 '+t.name,spo+' • '+S.fmt+' • '+date);
  const kv=[['Šport',spo],['Formát',S.fmt],['Vytvorený',date],['Začiatok turnaja',hm(ST())],['Hrací čas zápasu',S.rules.dur+' min'],['Kôl v skupinovej fáze',String(S.rules.rr||1)],['Tímov',S.teams.length],['Zúčastnených hráčov',on.length+' z '+S.players.length],['Zápasy odohrané',done+' z '+real.length],['Stav',{n:'Nezačatý',p:'Prebieha',d:'Ukončený'}[inf.s]]];
@@ -1122,15 +1138,15 @@ async function exportPretty(t,base){
  let r=4+kv.length+1;
  ws.mergeCells(r,1,r,2);const ch=ws.getCell(r,1);ch.value=inf.champ?'🏆  VÍŤAZ TURNAJA:  '+inf.champ:'🏆  Víťaz turnaja zatiaľ nie je známy';ch.font={size:16,bold:true,color:{argb:inf.champ?'FF92400E':C.greyD}};ch.fill=fill(inf.champ?C.goldL:C.grey);ch.alignment={horizontal:'center',vertical:'middle'};ch.border=box;ws.getRow(r).height=36;
  // ---- Zápasy
- if(real.length){ws=sheet('Zápasy',C.sky,8,[5,22,9,24,12,24,24,12],'⚽ Zápasy','Zvýraznené sú semifinále a finále');head(ws,4,['#','Fáza','Čas','Domáci','Skóre','Hostia','Víťaz','Stav']);
-  real.forEach((m,i)=>{const r=5+i,ko=m.ko,k=kk(m),bg=m.st==='LIVE'?C.emL:ko?KC[k][0]:(i%2?C.grey:C.white),w=win(m),fin=m.st==='FIN'||m.st==='LIVE';
-   cell(ws,r,1,i+1,{h:'center',bg,fc:C.greyD});cell(ws,r,2,m.stage+(!ko&&(S.rules.rr||1)>1&&m.rd?' • '+m.rd+'. kolo':''),{bg,b:ko,fc:ko?KC[k][1]:'FF111827'});cell(ws,r,3,sl[m.id].t,{h:'center',bg});
+ if(all.length){ws=sheet('Zápasy',C.sky,8,[5,22,9,24,12,24,24,12],'⚽ Zápasy','Zvýraznené sú semifinále a finále');head(ws,4,['#','Fáza','Čas','Domáci','Skóre','Hostia','Víťaz','Stav']);
+  all.forEach((m,i)=>{const r=5+i,ko=m.ko,k=kk(m),bg=m.st==='LIVE'?C.emL:ko?KC[k][0]:(i%2?C.grey:C.white),w=win(m),fin=m.st==='FIN'||m.st==='LIVE';
+   cell(ws,r,1,i+1,{h:'center',bg,fc:C.greyD});cell(ws,r,2,m.stage+(!ko&&(S.rules.rr||1)>1&&m.rd?' • '+m.rd+'. kolo':''),{bg,b:ko,fc:ko?KC[k][1]:'FF111827'});cell(ws,r,3,(sl[m.id]||{t:'–'}).t,{h:'center',bg});
    cell(ws,r,4,tm(m.a)||'Čaká sa',{bg,b:w!=null&&w===m.a,fc:w!=null&&w===m.a?C.emD:'FF111827'});
    cell(ws,r,5,fin?m.sa+' : '+m.sb+(m.pw?'  (pen. '+m.pa+':'+m.pb+')':''):'– : –',{h:'center',b:1,bg,sz:12});
    cell(ws,r,6,tm(m.b)||'Čaká sa',{bg,b:w!=null&&w===m.b,fc:w!=null&&w===m.b?C.emD:'FF111827'});
    cell(ws,r,7,w!=null?'🏆 '+tm(w):(m.st==='FIN'?'remíza':''),{bg,b:w!=null,fc:C.emD});
-   cell(ws,r,8,{UP:'Čaká',LIVE:'● Live',FIN:'Ukončený'}[m.st],{h:'center',bg,fc:m.st==='LIVE'?C.emD:C.greyD,b:m.st==='LIVE'})});
-  ws.views=[{showGridLines:false,state:'frozen',ySplit:4}];ws.autoFilter={from:{row:4,column:1},to:{row:4+real.length,column:8}}}
+   cell(ws,r,8,{UP:'Čaká',LIVE:'● Live',FIN:'Ukončený',SKIP:'Nehralo sa'}[m.st],{h:'center',bg,fc:m.st==='LIVE'?C.emD:C.greyD,b:m.st==='LIVE'})});
+  ws.views=[{showGridLines:false,state:'frozen',ySplit:4}];ws.autoFilter={from:{row:4,column:1},to:{row:4+all.length,column:8}}}
  // ---- Tabuľky
  if(S.groups.length){ws=sheet('Tabuľky',C.vio,9,[6,26,6,6,6,6,12,8,9],'📊 Tabuľky skupín',S.fmt==='Skupiny + Play-off'?'Zelené riadky postupujú do play-off (top '+S.rules.adv+')':'Konečné poradie');let r=4;
   S.groups.forEach((_,g)=>{ws.mergeCells(r,1,r,9);const t0=ws.getCell(r,1);t0.value=S.groups.length>1?'Skupina '+'ABCD'[g]:'Každý s každým';t0.font={size:14,bold:true,color:{argb:C.white}};t0.fill=fill(TC[(g+1)%TC.length]);t0.alignment={vertical:'middle',indent:1};ws.getRow(r).height=26;r++;
@@ -1336,10 +1352,10 @@ function shuffleAndGenerate(){
 }
 
 /* ===== Finále základnej časti + pavúk na celú obrazovku ===== */
-const fcard=m=>{const wn=win(m),row=(t,s,b)=>`<div class="fc-r${t!=null&&wn===t?' w':''}${b?' b':''}"><span class="fc-c">${code(t)}</span><span class="fc-n">${t==null?(m.st==='BYE'?'voľno':'Čaká sa'):tn(t)}</span><span class="fc-s">${m.st==='UP'||m.st==='BYE'?'':s}</span></div>`;return `<div class="fc">${row(m.a,m.sa+pn(m,'a'),0)}${row(m.b,m.sb+pn(m,'b'),1)}</div>`};
+function fcard(m){const wn=win(m),row=(t,s,b)=>`<div class="fc-r${t!=null&&wn===t?' w':''}${b?' b':''}"><span class="fc-c">${code(t)}</span><span class="fc-n">${t==null?(m.st==='BYE'?'voľno':'Čaká sa'):tn(t)}</span><span class="fc-s">${m.st==='UP'||m.st==='BYE'?'':s}</span></div>`;return `<div class="fc">${row(m.a,m.sa+pn(m,'a'),0)}${row(m.b,m.sb+pn(m,'b'),1)}</div>`}
 function fbrMarkup(){const K=S.m.filter(m=>m.ko),n=Math.log2(S.ko.size);let h='<div class="fbr">';
  for(let r=0;r<n;r++){const fin=r==n-1;h+=`<div class="fcol${fin?' fin':''}" style="--c:${r}"><div class="fcol-h">${K.find(m=>m.r==r).stage}</div><div class="rb2">${K.filter(m=>m.r==r).map(fcard).join('')}</div></div>`;if(!fin)h+=`<div class="fcon" style="--c:${r}"></div>`}
- return h+'</div>'}
+ const th=S.m.find(m=>m.th);return h+'</div>'+(th?`<div class="fth-row"><div class="fcol-h">O 3. miesto</div>${th.st==='SKIP'?'<div class="fth-skip">Nehralo sa</div>':fcard(th)}</div>`:'')}
 function finOverlay(){const old=$('finale');if(old)old.remove();const o=document.createElement('div');o.id='finale';$('phoneScreen').appendChild(o);return o}
 function finConfetti(o){const c=['#10b981','#a78bfa','#fbbf24','#f43f5e','#38bdf8'];let h='';for(let i=0;i<44;i++)h+=`<i style="left:${Math.random()*100}%;background:${c[i%5]};animation-delay:${Math.random()*1.8}s;animation-duration:${2.6+Math.random()*2}s"></i>`;const d=document.createElement('div');d.className='fin-conf';d.innerHTML=h;o.appendChild(d)}
 function showGroupFinale(){
@@ -1366,7 +1382,7 @@ function av(p,sz){sz=sz||34;const st='width:'+sz+'px;height:'+sz+'px';return p.p
 function openAvatar(id){if(!rById(id))return;editR=id;pwMode='avatar';renderPw();sheet('pwBackdrop','pwSheet',1)}
 function setAv(i){const p=rById(editR);if(!p)return;p.av=i;delete p.photo;p.u=Date.now();rHook();renderAll();renderPw()}
 function delPhoto(){const p=rById(editR);if(!p)return;delete p.photo;p.u=Date.now();rHook();renderAll();renderPw()}
-let CR=null;
+var CR=null;
 function pickPhoto(inp){const f=inp.files&&inp.files[0];if(!f)return;if(!rById(editR))return;const url=URL.createObjectURL(f),im=new Image();
  im.onload=()=>openCrop(im,url);im.onerror=()=>{URL.revokeObjectURL(url);toast('Fotku sa nepodarilo načítať')};im.src=url;inp.value=''}
 function openCrop(im,url){closeCrop();const o=document.createElement('div');o.id='cropOv';
@@ -1462,12 +1478,11 @@ function tmDraw(){const m=tmGet(),el=$('lbClock');if(!m||!el)return;const l=tmLe
  el.textContent=tmFmt(l);el.className='lb-clock font-black tabular-nums'+(l===0?' lb-end':l<=60&&run?' lb-warn':(!run&&l>0&&l<(S.rules.dur||0)*60?' lb-pause':''));
  const pb=$('lbPlay');if(pb)pb.textContent=m.st==='FIN'?'—':run?'⏸ Pauza':'▶ Štart'}
 function tmBeep(){try{if(!tmAC)return;[0,.45,.9].forEach(t=>{const o=tmAC.createOscillator(),g=tmAC.createGain();o.type='square';o.frequency.value=880;o.connect(g);g.connect(tmAC.destination);const T=tmAC.currentTime+t;g.gain.setValueAtTime(.0001,T);g.gain.exponentialRampToValueAtTime(.35,T+.02);g.gain.exponentialRampToValueAtTime(.0001,T+.35);o.start(T);o.stop(T+.4)})}catch(e){}if(navigator.vibrate)navigator.vibrate([300,150,300,150,500])}
-setInterval(()=>{if(!lbOn)return;const m=tmGet();if(!m)return;if(m.t0&&tmLeft(m)<=0){m.tl=0;m.t0=0;save();tmBeep();const b=$('liveBoard');b.classList.add('lb-flash');setTimeout(()=>b.classList.remove('lb-flash'),2600)}tmDraw()},250);
 var wl=null;function wakeOn(on){try{if(on&&navigator.wakeLock&&!wl){navigator.wakeLock.request('screen').then(x=>{wl=x;x.addEventListener('release',()=>{wl=null})}).catch(()=>{})}else if(!on&&wl){wl.release();wl=null}}catch(e){}}
 
 /* ===== Penalty v play-off ===== */
 var PN=null;
-const pn=(m,k)=>m.pw?` <span class="pn">(${m['p'+k]})</span>`:'';
+function pn(m,k){return m.pw?` <span class="pn">(${m['p'+k]})</span>`:''}
 function openPen(m){PN={id:m.id,a:0,b:0};const o=document.createElement('div');o.id='penOv';$('phoneScreen').appendChild(o);penDraw()}
 function penDraw(){const m=S.m.find(x=>x.id===PN.id),o=$('penOv');if(!m||!o)return;
  const col=(k,t)=>`<div class="pn-col"><div class="pn-n">${esc(S.teams[t].name)}</div><div class="pn-v">${PN[k]}</div><div class="pn-b"><button onclick="penAdj('${k}',-1)">−</button><button onclick="penAdj('${k}',1)">+</button></div></div>`;
@@ -1487,7 +1502,7 @@ function champCheck(){const w=champTeam();
 function champConfetti(o){const c=['#fbbf24','#f59e0b','#fde68a','#ffffff','#a78bfa','#34d399','#f43f5e'];let h='';for(let i=0;i<110;i++)h+=`<i style="left:${Math.random()*100}%;background:${c[i%7]};animation-delay:${Math.random()*3}s;animation-duration:${2.4+Math.random()*2.4}s"></i>`;const d=document.createElement('div');d.className='fin-conf';d.innerHTML=h;o.appendChild(d)}
 function showChampion(){const w=champTeam();if(w==null||!S.teams[w])return;if(modalOpen)closeMatchModal();const old=$('champOv');if(old)old.remove();finBusy=true;
  const ps=S.players.filter(p=>isOn(p)&&p.team===w),o=document.createElement('div');o.id='champOv';
- o.innerHTML=`<div class="ch-wrap"><div class="ch-trophy">🏆</div><div class="ch-kick">Víťaz turnaja</div><div class="ch-name">${esc(S.teams[w].name)}</div><div class="ch-sub">${esc((curT()||{}).name||'')}</div><div class="ch-players">${ps.map((p,i)=>`<div class="ch-p" style="animation-delay:${1+i*.12}s">${av(p,34)}<span>${esc(p.name)}</span></div>`).join('')}</div><div class="ch-btns"><button class="fin-btn2 ch-b" onclick="showDiploma()">📜 Diplom</button><button class="step-btn ch-b" onclick="closeChampion()">Zavrieť</button></div></div>`;
+ o.innerHTML=`<div class="ch-wrap"><div class="ch-trophy">🏆</div><div class="ch-kick">Víťaz turnaja</div><div class="ch-name">${esc(S.teams[w].name)}</div><div class="ch-sub">${esc((curT()||{}).name||'')}</div>${(()=>{const th=S.m.find(m=>m.th&&m.st==='FIN'),tw=th?win(th):null;return tw!=null?`<div class="ch-bronze">🥉 3. miesto: ${esc(S.teams[tw].name)}</div>`:''})()}<div class="ch-players">${ps.map((p,i)=>`<div class="ch-p" style="animation-delay:${1+i*.12}s">${av(p,34)}<span>${esc(p.name)}</span></div>`).join('')}</div><div class="ch-btns"><button class="fin-btn2 ch-b" onclick="showDiploma()">📜 Diplom</button><button class="step-btn ch-b" onclick="closeChampion()">Zavrieť</button></div></div>`;
  $('phoneScreen').appendChild(o);champConfetti(o);if(navigator.vibrate)navigator.vibrate([40,60,40,60,120])}
 function closeChampion(){const o=$('champOv');if(o){o.classList.add('out');setTimeout(()=>o.remove(),380)}finBusy=false}
 function drawDiploma(ti){const T=S.teams[ti],t=curT(),W=1754,H=1240,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
@@ -1552,6 +1567,28 @@ function pickAll(v){const q=PKQ.trim().toLowerCase(),rs=rList().filter(r=>!q||r.
  renderAll();pickList()}
 function pickNew(){const el=$('pkNew'),n=(el.value||'').trim();if(!n)return toast('Zadaj meno hráča');const r={id:rNewId(),name:n.slice(0,40),rating:3,u:Date.now()};G.roster.push(r);rHook();pAdd(r);el.value='';renderAll();pickList()}
 function closePicker(){const o=$('pickOv');if(o)o.remove();renderAll()}
+
+/* ===== Zápas o 3. miesto ===== */
+function mkTh(n){return{id:'k-th',ko:1,th:1,r:n,i:0,a:null,b:null,sa:0,sb:0,st:'UP',stage:'O 3. miesto'}}
+function lose(m){if(!m||m.st!=='FIN')return null;const w=win(m);return w==null?null:(w===m.a?m.b:m.a)}
+function ensureTh(){if(!S.ko||S.m.some(m=>m.th))return;const n=Math.log2(S.ko.size);if(n<2)return;
+ const sf=S.m.filter(m=>m.ko&&!m.th&&m.r==n-2),fin=S.m.find(m=>m.ko&&!m.th&&m.r==n-1);
+ if(sf.length<2||sf.some(m=>m.st==='BYE')||!fin||fin.st==='FIN')return;
+ const i=S.m.indexOf(fin);S.m.splice(i,0,mkTh(n))}
+function thSkip(id,v){const m=S.m.find(x=>x.id===id);if(!m)return;
+ if(v){if(m.st==='LIVE'&&(m.sa||m.sb)&&!confirm('Zápas už beží. Označiť ako „nehralo sa“?'))return;m.st='SKIP';m.sa=0;m.sb=0;m.pw=null;m.t0=0;m.tl=null;if(cur===id)closeMatchModal()}
+ else{m.st='UP'}renderAll()}
+
+/* ===== Alarm po skončení času ===== */
+var ALM=null;
+function alarmTone(){try{if(!tmAC)tmAC=new(window.AudioContext||window.webkitAudioContext)();if(tmAC.state==='suspended')tmAC.resume();const t0=tmAC.currentTime;
+ for(let i=0;i<6;i++){const o=tmAC.createOscillator(),g=tmAC.createGain();o.type='sawtooth';o.frequency.value=i%2?760:1180;o.connect(g);g.connect(tmAC.destination);const T=t0+i*.22;g.gain.setValueAtTime(.0001,T);g.gain.exponentialRampToValueAtTime(.55,T+.02);g.gain.exponentialRampToValueAtTime(.0001,T+.21);o.start(T);o.stop(T+.22)}}catch(e){}
+ if(navigator.vibrate)navigator.vibrate([250,100,250,100,250])}
+function alarmStart(m){alarmStop();ALM={id:m.id,n:0};const o=document.createElement('div');o.id='alarmOv';
+ o.innerHTML=`<div class="al-ico">⏱</div><div class="al-t">KONIEC ČASU</div><div class="al-m">${esc(m.a!=null?tn(m.a):'')} <b>${m.sa} : ${m.sb}</b> ${esc(m.b!=null?tn(m.b):'')}</div><button class="fin-btn2 al-b" onclick="alarmStop()">Vypnúť alarm</button>`;
+ $('phoneScreen').appendChild(o);alarmTone();ALM.iv=setInterval(()=>{ALM.n++;if(ALM.n>=14)return alarmStop();alarmTone()},1500)}
+function alarmStop(){if(ALM){clearInterval(ALM.iv);ALM=null}const o=$('alarmOv');if(o)o.remove()}
+setInterval(()=>{if(!S||!S.m)return;S.m.forEach(m=>{if(m.t0&&tmLeft(m)<=0){m.tl=0;m.t0=0;save();alarmStart(m);if(lbOn&&cur===m.id){const b=$('liveBoard');b.classList.add('lb-flash');setTimeout(()=>b.classList.remove('lb-flash'),3000)}}});if(lbOn)tmDraw()},250);
 </script>
 </body>
 </html>
