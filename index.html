@@ -622,7 +622,7 @@ input[type="range"].rng::-moz-range-thumb{width:28px;height:28px;border-radius:5
                  ========================================== -->
             <div id="screen-format" class="hidden space-y-4 pt-1">
 <div class="flex items-center justify-between gap-2"><div>
-                    <span class="text-[11px] uppercase tracking-widest text-[#8E8E93] font-semibold">Konfigurácia · v29</span>
+                    <span class="text-[11px] uppercase tracking-widest text-[#8E8E93] font-semibold">Konfigurácia · v30</span>
                     <h1 class="text-white text-xl font-bold tracking-tight mt-0.5">Formát & Pravidlá</h1>
                 </div>
 <button onclick="confirmFormat()" class="rounded-xl bg-emerald-500 px-4 py-2 text-xs font-bold text-black" style="flex-shrink:0">Potvrdiť formát</button>
@@ -698,6 +698,7 @@ input[type="range"].rng::-moz-range-thumb{width:28px;height:28px;border-radius:5
                         <button onclick="stepDur(1)" class="step-btn">+</button>
                     </div>
                     <div class="flex justify-between text-[10px] text-[#8E8E93] px-1"><span>0</span><span>15</span><span>30</span><span>45</span><span>60 min</span></div>
+<div class="flex items-center justify-between gap-2 pt-3 hairline-t"><span class="text-xs font-semibold text-white">Zvuk na konci zápasu</span><button id="soundTest" onclick="playSignal()" class="rounded-xl bg-[#27272C] px-3 py-2 text-xs font-semibold text-emerald-400">Vyskúšať zvuk</button></div>
                 </div>
 
                 <!-- Points System -->
@@ -830,7 +831,7 @@ input[type="range"].rng::-moz-range-thumb{width:28px;height:28px;border-radius:5
 <div id="lbB" onpointerdown="lbTap('B')" class="flex-1 min-w-0 flex flex-col items-center justify-center transition-colors duration-150"><div id="lbNameB" class="text-sm font-semibold text-white/60 truncate max-w-full px-4 mb-1"></div><div id="lbScoreB" class="font-black text-white tabular-nums leading-none" style="font-size:min(58vh,32vw)">0</div></div>
 </div>
 <div class="absolute top-0 inset-x-0 flex items-center justify-between pt-2 pointer-events-none" style="padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))"><span id="lbMeta" class="text-[11px] font-bold text-emerald-400"></span><button onclick="closeLiveBoard()" class="pointer-events-auto w-9 h-9 rounded-full bg-white/10 text-white text-sm">✕</button></div>
-<div class="absolute inset-x-0 flex flex-col items-center pointer-events-none" style="top:max(6px,env(safe-area-inset-top,0px))"><div id="lbClock" onpointerdown="event.stopPropagation();tmToggle()" class="lb-clock font-black tabular-nums">15:00</div><div class="pointer-events-auto flex items-center gap-2 mt-1"><span class="text-[11px] text-white/45">Ťukni na čas = štart / stop</span><button onpointerdown="event.stopPropagation()" onclick="tmReset()" class="lb-cb" aria-label="Znova">↺</button></div></div>
+<div class="absolute inset-x-0 flex flex-col items-center pointer-events-none" style="top:max(6px,env(safe-area-inset-top,0px))"><div id="lbClock" onclick="tmToggle()" class="lb-clock font-black tabular-nums">15:00</div><div class="pointer-events-auto flex items-center gap-2 mt-1"><span class="text-[11px] text-white/45">Ťukni na čas = štart / stop</span><button onpointerdown="event.stopPropagation()" onclick="tmReset()" class="lb-cb" aria-label="Znova">↺</button></div></div>
 <div class="absolute bottom-0 inset-x-0 flex items-center justify-between gap-3 pb-3 pointer-events-none" style="padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))"><span class="w-28 shrink-0"></span><span class="text-[10px] text-white/35 text-center">Ťuk = gól • dvojitý ťuk = odvolať</span><button id="lbFinish" onclick="toggleFinish()" class="pointer-events-auto bg-white text-black text-xs font-bold rounded-lg px-3 py-2 shrink-0">Ukončiť zápas</button></div>
 </div>
 <!-- BOTTOM NAVIGATION BAR -->
@@ -1655,17 +1656,16 @@ function tmLeft(m){const d=(m.extra||S.rules.dur||0)*60;if(m.tl==null)return d;r
 function tmFmt(s){return String(s/60|0).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
 function tmGet(){return S.m.find(x=>x.id===cur)}
 function tmToggle(){const m=tmGet();if(!m||m.st==='FIN')return;
- try{if(!tmAC)tmAC=new(window.AudioContext||window.webkitAudioContext)();if(tmAC.state==='suspended')tmAC.resume()}catch(e){}
+ if(!m.t0)prepareSound()
  if(m.t0){m.tl=tmLeft(m);m.t0=0}else{if(m.tl==null)m.tl=(m.extra||S.rules.dur||0)*60;if(m.tl<=0)return toast('Čas vypršal – daj ↺ alebo +1 min');m.t0=Date.now()}
  save();tmDraw()}
 function tmAdj(d){const m=tmGet();if(!m||m.st==='FIN')return;const l=tmLeft(m)+d;m.tl=Math.max(0,l);if(m.t0)m.t0=Date.now();save();tmDraw()}
 function tmReset(){const m=tmGet();if(!m||m.st==='FIN')return;m.tl=(m.extra||S.rules.dur||0)*60;m.t0=0;save();tmDraw()}
 function tmDraw(){const m=tmGet(),el=$('lbClock');if(!m||!el)return;const l=tmLeft(m),run=!!m.t0;
- $('otPanel').hidden=!m.extra||m.st==='FIN'
+ $('otPanel').hidden=m.st==='FIN'
  if(m.extra){$('otClock').textContent=tmFmt(l);$('otPause').textContent=run?'Pauza':'Štart'}
  el.textContent=tmFmt(l);el.className='lb-clock font-black tabular-nums'+(l===0?' lb-end':l<=60&&run?' lb-warn':(!run&&l>0&&l<(m.extra||S.rules.dur||0)*60?' lb-pause':''));
  const pb=$('lbPlay');if(pb)pb.textContent=m.st==='FIN'?'—':run?'⏸ Pauza':'▶ Štart'}
-function tmBeep(){try{if(!tmAC)return;[0,.45,.9].forEach(t=>{const o=tmAC.createOscillator(),g=tmAC.createGain();o.type='square';o.frequency.value=880;o.connect(g);g.connect(tmAC.destination);const T=tmAC.currentTime+t;g.gain.setValueAtTime(.0001,T);g.gain.exponentialRampToValueAtTime(.35,T+.02);g.gain.exponentialRampToValueAtTime(.0001,T+.35);o.start(T);o.stop(T+.4)})}catch(e){}if(navigator.vibrate)navigator.vibrate([300,150,300,150,500])}
 var wl=null;function wakeOn(on){try{if(on&&navigator.wakeLock&&!wl){navigator.wakeLock.request('screen').then(x=>{wl=x;x.addEventListener('release',()=>{wl=null})}).catch(()=>{})}else if(!on&&wl){wl.release();wl=null}}catch(e){}}
 
 /* ===== Penalty v play-off ===== */
@@ -1797,13 +1797,66 @@ function thSkip(id,v){const m=S.m.find(x=>x.id===id);if(!m)return;
 
 /* ===== Alarm po skončení času ===== */
 var ALM=null;
-function alarmTone(){try{if(!tmAC)tmAC=new(window.AudioContext||window.webkitAudioContext)();if(tmAC.state==='suspended')tmAC.resume();const t0=tmAC.currentTime;
- for(let i=0;i<6;i++){const o=tmAC.createOscillator(),g=tmAC.createGain();o.type='sawtooth';o.frequency.value=i%2?760:1180;o.connect(g);g.connect(tmAC.destination);const T=t0+i*.22;g.gain.setValueAtTime(.0001,T);g.gain.exponentialRampToValueAtTime(.55,T+.02);g.gain.exponentialRampToValueAtTime(.0001,T+.21);o.start(T);o.stop(T+.22)}}catch(e){}
- if(navigator.vibrate)navigator.vibrate([250,100,250,100,250])}
+const whistle=new Audio('whistle.wav')
+whistle.preload='auto'
+let soundRun=0,tones=[]
+function stopSignal(){
+ soundRun++
+ whistle.pause()
+ tones.forEach(o=>{try{o.stop()}catch{}})
+ tones=[]
+}
+function unlockSound(){
+ try{
+  if(navigator.audioSession)navigator.audioSession.type='playback'
+ }catch{}
+ try{
+  if(!tmAC||tmAC.state==='closed')tmAC=new (window.AudioContext||window.webkitAudioContext)()
+  if(tmAC.state!=='running')tmAC.resume().catch(()=>{})
+ }catch{}
+}
+function prepareSound(){
+ unlockSound()
+ if(ALM||!whistle.paused)return
+ // Activate media playback during the start tap using the silent tail.
+ if(whistle.readyState>=1){
+  whistle.currentTime=1.36
+  whistle.play().catch(()=>{})
+ }
+}
+async function playSignal(){
+ stopSignal()
+ const run=soundRun
+ unlockSound()
+ try{
+  whistle.currentTime=0
+  await whistle.play()
+  return
+ }catch{}
+ if(run!==soundRun)return
+ try{
+  if(!tmAC||tmAC.state!=='running')throw Error()
+  for(const [offset,len] of [[0,.25],[.36,.25],[.72,.6]]){
+   const o=tmAC.createOscillator(),g=tmAC.createGain(),t=tmAC.currentTime+offset
+   o.type='triangle';o.frequency.value=1550;o.connect(g);g.connect(tmAC.destination)
+   g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.65,t+.015)
+   g.gain.setValueAtTime(.65,t+len-.03);g.gain.linearRampToValueAtTime(0,t+len)
+   o.start(t);o.stop(t+len);tones.push(o)
+  }
+ }catch{
+  const msg='Zvuk sa nepodarilo prehrať. Skontroluj povolenia prehliadača.'
+  if($('signalError'))$('signalError').textContent=msg
+  else toast(msg)
+ }
+}
+function alarmTone(){
+ playSignal()
+ try{navigator.vibrate?.([250,100,250,100,250])}catch{}
+}
 function alarmStart(m){alarmStop();ALM={id:m.id,n:0};const o=document.createElement('div');o.id='alarmOv';
- o.innerHTML=`<div class="al-ico">⏱</div><div class="al-t">KONIEC ČASU</div><div class="al-m">${esc(m.a!=null?tn(m.a):'')} <b>${m.sa} : ${m.sb}</b> ${esc(m.b!=null?tn(m.b):'')}</div><button class="fin-btn2 al-b" onclick="alarmStop()">Vypnúť alarm</button>`;
+ o.innerHTML=`<div class="al-ico">⏱</div><div class="al-t">Koniec zápasu</div><div class="al-m">${esc(m.a!=null?tn(m.a):'')} <b>${m.sa} : ${m.sb}</b> ${esc(m.b!=null?tn(m.b):'')}</div><div id="signalError" role="status" class="text-white text-xs"></div><button class="fin-btn2 al-b" onclick="alarmStop()">Koniec zápasu</button>`;
  $('phoneScreen').appendChild(o);alarmTone();ALM.iv=setInterval(()=>{ALM.n++;if(ALM.n>=14)return alarmStop();alarmTone()},1500)}
-function alarmStop(){if(ALM){clearInterval(ALM.iv);ALM=null}const o=$('alarmOv');if(o)o.remove()}
+function alarmStop(){if(ALM){stopSignal();try{navigator.vibrate?.(0)}catch{}clearInterval(ALM.iv);ALM=null}const o=$('alarmOv');if(o)o.remove()}
 setInterval(()=>{if(!S||!S.m)return;S.m.forEach(m=>{if(m.t0&&tmLeft(m)<=0){m.tl=0;m.t0=0;save();alarmStart(m);if(lbOn&&cur===m.id){const b=$('liveBoard');b.classList.add('lb-flash');setTimeout(()=>b.classList.remove('lb-flash'),3000)}}});if(lbOn||modalOpen)tmDraw()},250);
 
 /* ===== Reset turnaja (chránený heslom) ===== */
