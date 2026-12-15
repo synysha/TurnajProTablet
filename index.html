@@ -622,7 +622,7 @@ input[type="range"].rng::-moz-range-thumb{width:28px;height:28px;border-radius:5
                  ========================================== -->
             <div id="screen-format" class="hidden space-y-4 pt-1">
 <div class="flex items-center justify-between gap-2"><div>
-                    <span class="text-[11px] uppercase tracking-widest text-[#8E8E93] font-semibold">Konfigurácia</span>
+                    <span class="text-[11px] uppercase tracking-widest text-[#8E8E93] font-semibold">Konfigurácia · v28</span>
                     <h1 class="text-white text-xl font-bold tracking-tight mt-0.5">Formát & Pravidlá</h1>
                 </div>
 <button onclick="confirmFormat()" class="rounded-xl bg-emerald-500 px-4 py-2 text-xs font-bold text-black" style="flex-shrink:0">Potvrdiť formát</button>
@@ -934,7 +934,9 @@ function validTeams(){
  if(S.teams.length===S.nt&&ps.every(p=>S.teams[p.team])&&S.teams.every((_,i)=>ps.some(p=>p.team===i)))return true
  toast('Najprv rozdeľ všetkých hráčov do neprázdnych tímov');return false
 }
+function needsDraw(){return S.fmt==='Pavúk KO'||(S.fmt==='Skupiny + Play-off'&&S.rules.groups>1)}
 function drawTeams(){
+ if(!needsDraw())return
  if(!canPrepare()||!validTeams())return
  S.draw=shuf(S.teams.map((_,i)=>i));renderAll()
 }
@@ -946,11 +948,12 @@ function renderSetup(){
  b.setAttribute('aria-label','Zápas o 3. miesto')
  b.style.opacity=league?'.4':'1'
  $('thirdState').textContent=league?'Bez play-off':bronze?'Áno':'Nie'
- $('drawBtn').textContent=group?'Žrebovať skupiny':league?'Určiť poradie':'Žrebovať pavúka'
+ $('drawBtn').hidden=!needsDraw()
+ $('drawBtn').textContent=group?'Žrebovať skupiny':'Žrebovať pavúka'
  $('goDraw').hidden=$('drawPanel').hidden=!!S.m.length||!S.teams.length||S.confirmed===false
- $('scheduleBtn').hidden=!!S.m.length||!S.draw
+ $('scheduleBtn').hidden=!!S.m.length||(needsDraw()&&!S.draw)
  const n=group?S.rules.groups:1
- $('drawResult').innerHTML=S.draw&&!S.m.length?Array.from({length:n},(_,g)=>(group?'Skupina '+ 'ABCD'[g]+': ':'Poradie: ')+S.draw.filter((_,i)=>i%n===g).map(tn).join(' · ')).join('<br>'):''
+ $('drawResult').innerHTML=needsDraw()&&S.draw&&!S.m.length?Array.from({length:n},(_,g)=>(group?'Skupina '+ 'ABCD'[g]+': ':'Poradie: ')+S.draw.filter((_,i)=>i%n===g).map(tn).join(' · ')).join('<br>'):''
  document.querySelector('[onclick="confirmFormat()"]').textContent=S.m.length?'Späť na turnaj':'Potvrdiť formát'
 }
 // Keep squad sizes within one. Improve the snake draft by swaps, then
@@ -1032,7 +1035,7 @@ function makeKO(seeds){let size=1;while(size<seeds.length)size*=2;const n=Math.l
   if(r==0){o.a=seeds[i];const b=seeds[size-1-i];o.b=b===undefined?null:b;if(o.b==null)o.st='BYE'}
   S.m.push(o)}}}
 function createSchedule(){const T=S.teams.length;if(T<2)return toast('Najprv vygeneruj tímy');
- S.m=[];S.groups=[];S.ko=null;const ids=S.draw||shuf([...Array(T).keys()]);let n=0;
+ S.m=[];S.groups=[];S.ko=null;const order=[...Array(T).keys()],ids=needsDraw()?(S.draw||shuf(order)):order;let n=0;
  if(S.fmt==='Pavúk KO')makeKO(ids);
  else{const G=S.fmt==='Každý s každým'?1:Math.max(1,Math.min(S.rules.groups,T>>1));
   S.groups=Array.from({length:G},(_,g)=>ids.filter((_,i)=>i%G===g));
@@ -1041,7 +1044,7 @@ function createSchedule(){const T=S.teams.length;if(T<2)return toast('Najprv vyg
  renderAll()}
 function createScheduleFromTeams(){
  if(!canPrepare()||!validTeams())return;
- if(!S.draw)return toast('Najprv dokonči žrebovanie');
+ if(needsDraw()&&!S.draw)return toast('Najprv dokonči žrebovanie');
  createSchedule();switchMainTab('tournaments');setSubTab('matches')
 }
 
