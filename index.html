@@ -649,7 +649,7 @@ input[type="range"].rng::-moz-range-thumb{width:28px;height:28px;border-radius:5
                  ========================================== -->
             <div id="screen-format" class="hidden space-y-4 pt-1">
 <div class="flex items-center justify-between gap-2"><div>
-                    <span class="text-[11px] uppercase tracking-widest text-[#8E8E93] font-semibold"><span id="formatScope">Konfigurácia</span> · v33</span>
+                    <span class="text-[11px] uppercase tracking-widest text-[#8E8E93] font-semibold"><span id="formatScope">Konfigurácia</span> · v34</span>
                     <h1 id="formatTitle" class="text-white text-xl font-bold tracking-tight mt-0.5">Formát & Pravidlá</h1>
                 </div>
 <button onclick="confirmFormat()" class="rounded-xl bg-emerald-500 px-4 py-2 text-xs font-bold text-black" style="flex-shrink:0">Potvrdiť formát</button>
@@ -930,11 +930,15 @@ function editRules(patch){
  if(formatDraft)renderRules()
  else renderAll()
 }
+function storeDefaults(formatDefaults,formatTs,formatRoom){
+ const patch={formatDefaults,formatTs,formatRoom}
+ localStorage.setItem('turnajpro-v2',JSON.stringify({...G,...patch}))
+ Object.assign(G,patch)
+}
 function saveDefaults(){
- const updated=copyFormat(formatDraft)
- try{localStorage.setItem('turnajpro-v2',JSON.stringify({...G,formatDefaults:updated}))}
+ try{storeDefaults(copyFormat(formatDraft),Math.max(Date.now(),(G.formatTs||0)+1),SYNC?h53(sBase()):null)}
  catch{return toast('Predvoľby sa nepodarilo uložiť. Skontroluj voľné miesto.')}
- G.formatDefaults=updated
+ syncHook()
  switchMainTab('tournaments')
  toast('Predvoľby pre nové turnaje sú uložené')
 }
@@ -1363,7 +1367,7 @@ function stageRestore(text){let o;try{o=JSON.parse(text)}catch(e){return toast('
 function readBackup(inp){const f=inp.files&&inp.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{inp.value='';stageRestore(String(r.result))};r.readAsText(f)}
 function doRestore(merge){const d=pendingRestore;if(!d)return;save();
  if(merge){d.list.forEach((t,i)=>{if(G.list.some(x=>x.id===t.id))t.id='t'+Date.now()+i;G.list.push(t)});G.list.sort((a,b)=>b.created-a.created)}
- else{G.list=d.list;if(d.formatDefaults)G.formatDefaults=copyFormat(d.formatDefaults);G.pw=d.pw||null;G.cur=d.cur&&G.list.some(t=>t.id===d.cur)?d.cur:null;const t=curT();S=t?t.data:fresh()}
+ else{G.list=d.list;if(d.formatDefaults){G.formatDefaults=copyFormat(d.formatDefaults);G.formatTs=Math.max(Date.now(),(G.formatTs||0)+1);G.formatRoom=SYNC?h53(sBase()):null}G.pw=d.pw||null;G.cur=d.cur&&G.list.some(t=>t.id===d.cur)?d.cur:null;const t=curT();S=t?t.data:fresh()}
  if(d.roster){if(merge)mergeRoster(d.roster);else G.roster=d.roster}G.list.forEach(t=>{rEnsureT(t.data);t.ts=Date.now();delete t.demo});G.rts=Date.now();syncHook();pendingRestore=null;inList=true;closePw();switchMainTab('tournaments');renderAll();toast(merge?'Turnaje pridané':'Dáta obnovené')}
 const backupCard=()=>{const lb=G.lastBackup,old=!lb||Date.now()-lb>6048e5;return `<div class="surface-card rounded-xl px-3 py-2 flex items-center justify-between gap-2"><span class="text-[11px] ${old?'text-amber-400':'text-[#8E8E93]'}">💾 Záloha: ${lb?new Date(lb).toLocaleDateString('sk-SK'):'ešte nebola'}</span><button onclick="openPw('backup')" class="px-2.5 py-1 rounded-lg bg-[#27272C] text-white text-[11px] font-bold shrink-0">Zálohovať</button></div>`};
 
@@ -1924,8 +1928,44 @@ function applyRemote(o,ts){const t={id:o.id,name:o.name,icon:o.icon,created:o.cr
  if(i>=0)G.list[i]=t;else G.list.push(t);G.list.sort((a,b)=>b.created-a.created);
  rEnsureT(t.data,0);if(G.cur===t.id&&S){t.data.tab=S.tab;t.data.sub=S.sub}HJ.set(t.id,hashT(t.name,t.icon,t.data));HJT[t.id]=Date.now();if(G.cur===t.id)S=t.data}
 function removeLocal(id){G.list=G.list.filter(t=>t.id!==id);if(G.cur===id){G.cur=null;S=fresh();inList=true}}
+// Keep presets outside /m so older clients never interpret them as a tournament.
+async function syncDefaults(room,base){
+ const url=base+'/format.json',key=h53(base)
+ const res=await fx(url,{cache:'no-store',headers:{'X-Firebase-ETag':'true'}})
+ if(!res.ok)throw new Error('Načítanie Formátu zlyhalo ('+res.status+')')
+ const remote=await res.json()
+ if(SYNC!==room)return
+ const original=G.formatDefaults,local=original&&copyFormat(original)
+ const ts=local&&(!G.formatRoom||G.formatRoom===key)?G.formatTs||0:0
+ if(remote!==null){
+  if(!Number.isSafeInteger(remote.ts)||remote.ts<1||typeof remote.j!=='string')throw new Error('Neplatné predvoľby Formátu')
+  if(remote.ts>ts||(remote.ts===ts&&remote.j>JSON.stringify(local))){
+   const data=JSON.parse(remote.j),r=data?.rules
+   const numeric=['dur','winPts','drawPts','adv','groups','rr','start','gap','extraMinutes']
+   if(!['Skupiny + Play-off','Každý s každým','Pavúk KO'].includes(data?.fmt)||!r||
+      !Object.entries(r).every(([k,v])=>numeric.includes(k)?Number.isFinite(v)&&v>=0&&v<=1440:
+       k==='tieMode'?['pen','extra'].includes(v):['pen','third'].includes(k)&&typeof v==='boolean'))
+    throw new Error('Neplatné pravidlá Formátu')
+   const dirty=formatDraft&&JSON.stringify(formatDraft)!==JSON.stringify(copyFormat(local))
+   storeDefaults(copyFormat(data),remote.ts,key)
+   if(formatDraft&&!dirty){formatDraft=copyFormat(data);renderRules()}
+   toast(dirty?'Prišli nové predvoľby. Uložením ich prepíšeš.':'Hlavný Formát bol aktualizovaný')
+   return 'received'
+  }
+  if(remote.ts===ts&&remote.j===JSON.stringify(local))return
+ }
+ if(!local)return
+ // Seed an empty room from v33 only when a saved preset exists.
+ const record={ts:ts||1,j:JSON.stringify(local)},etag=res.headers.get('etag')
+ const put=await fx(url,{method:'PUT',headers:etag?{'If-Match':etag}:{},body:JSON.stringify(record)})
+ if(put.status===412)return
+ if(!put.ok)throw new Error('Zápis Formátu zlyhal ('+put.status+')')
+ if(SYNC===room&&G.formatDefaults===original&&
+    (!ts||!G.formatRoom))storeDefaults(local,record.ts,key)
+ return 'sent'
+}
 async function syncTick(force){
- if(!SYNC||(syncBusy&&Date.now()-syncBusy<30000)||(document.hidden&&!force))return;syncBusy=Date.now();let changed=false,np=0,nr=0;
+ if(!SYNC||(syncBusy&&Date.now()-syncBusy<30000)||(document.hidden&&!force))return;syncBusy=Date.now();const room=SYNC;let changed=false,np=0,nr=0;
  try{const b=sBase(),[m,d]=await Promise.all([sGet(b+'/m.json'),sGet(b+'/d.json')]),M=m||{},D=d||{};G.del=G.del||{};const rts=M.roster||0;delete M.roster;
   for(const id in D){G.del[id]=Math.max(G.del[id]||0,D[id]);const t=G.list.find(x=>x.id===id);if(t&&(t.ts||0)<=D[id]){if(G.cur===id&&uiBusy())continue;removeLocal(id);changed=true}}
   for(const id in G.del){if(!(D[id]>=G.del[id])){await sPut(b+'/d/'+id+'.json',G.del[id]);await sDel(b+'/t/'+id+'.json');await sDel(b+'/m/'+id+'.json');delete M[id]}}
@@ -1934,15 +1974,20 @@ async function syncTick(force){
   for(const t of G.list.slice()){if(t.demo&&!t.ts)continue;if((t.ts||0)>(M[t.id]||0)){const o=pickT(t);await sPut(b+'/t/'+t.id+'.json',{ts:t.ts,j:JSON.stringify(o)});await sPut(b+'/m/'+t.id+'.json',t.ts);np++}}
   if(rts>(G.rseen||0)){const r=await sGet(b+'/ro.json');if(r&&r.j){const nw=mergeRoster(JSON.parse(r.j));G.rseen=rts;changed=true;if(nw)G.rts=Date.now()}}
   if((G.rts||0)>(G.rpushed||0)){const ts=G.rts;await sPut(b+'/ro.json',{ts,j:JSON.stringify(G.roster||[])});await sPut(b+'/m/roster.json',ts);G.rpushed=ts;G.rseen=Math.max(G.rseen||0,ts);np++}
-  SYNC.last=Date.now();SYNC.err=null;SYNC.rem=Object.keys(M).length;SYNC.sent=(SYNC.sent||0)+np;SYNC.got=(SYNC.got||0)+nr;SYNC.lastn=[np,nr];
+  if(SYNC!==room)return
   if(changed){save();renderList();if(!inList)renderAll();toast('Načítané zmeny z iného zariadenia')}
- }catch(e){SYNC.err=(e&&e.message)||'Chyba pripojenia'}
+  const direction=await syncDefaults(room,b)
+  if(SYNC!==room)return
+  if(direction==='sent')np++
+  if(direction==='received')nr++
+  SYNC.last=Date.now();SYNC.err=null;SYNC.rem=Object.keys(M).length;SYNC.sent=(SYNC.sent||0)+np;SYNC.got=(SYNC.got||0)+nr;SYNC.lastn=[np,nr];
+ }catch(e){if(SYNC===room)SYNC.err=(e&&e.message)||'Chyba pripojenia'}
  finally{syncBusy=0;try{localStorage.setItem('turnajpro-sync',JSON.stringify(SYNC))}catch(e){}updSyncUI()}}
 function updSyncUI(){const el=$('syStatus');if(el&&SYNC)el.innerHTML=syncStatusHTML()}
 const syncStatusHTML=()=>SYNC.err?`<span class="text-amber-400">⚠ ${esc(SYNC.err)}</span>`:`<span class="text-emerald-400">✅ Pripojené</span> • posledná synchronizácia ${SYNC.last?new Date(SYNC.last).toLocaleTimeString('sk-SK'):'prebieha…'}<br>V databáze: <b class="text-white">${SYNC.rem==null?'?':SYNC.rem}</b> • Na tomto zariadení: <b class="text-white">${G.list.filter(t=>!(t.demo&&!t.ts)).length}</b> • Odoslané: ${SYNC.sent||0} • Prijaté: ${SYNC.got||0}`;
 function syncHTML(head,B,M){
  const inp=(id,ph,v)=>`<input id="${id}" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${ph}" value="${esc(v||'')}" class="w-full bg-[#222227] text-white text-xs px-3 py-2.5 rounded-xl border border-white/10 outline-none focus:border-emerald-500">`;
- if(!SYNC)return head('Synchronizácia zariadení')+`<p class="text-[11px] text-[#8E8E93]">Zadaj rovnaký kód na všetkých zariadeniach – turnaje, hráči aj fotky sa budú zdieľať.</p>`+(dbUrl()?'':inp('syUrl','Adresa databázy  https://…firebasedatabase.app',''))+inp('syCode','Kód synchronizácie','')+B('connectSync','Pripojiť');
+ if(!SYNC)return head('Synchronizácia zariadení')+`<p class="text-[11px] text-[#8E8E93]">Zadaj rovnaký kód na všetkých zariadeniach – budú sa zdieľať turnaje, hráči, fotky aj hlavný Formát.</p>`+(dbUrl()?'':inp('syUrl','Adresa databázy  https://…firebasedatabase.app',''))+inp('syCode','Kód synchronizácie','')+B('connectSync','Pripojiť');
  return head('Synchronizácia zariadení')+`<div id="syStatus" class="surface-card rounded-xl p-3 text-[11px] text-[#8E8E93]">${syncStatusHTML()}</div><div class="text-[11px] text-[#8E8E93]">Kód: <b class="text-white select-text">${esc(SYNC.code)}</b></div><div class="text-[10px] text-[#8E8E93] break-all">Adresa databázy: <span class="select-text">${esc(SYNC.url)}</span></div><div id="syQR" class="text-center text-[11px] text-[#8E8E93]">Pripravujem QR…</div><p class="text-[10px] text-[#8E8E93] text-center">Na druhom zariadení otvor apku, naskenuj QR kód fotoaparátom a potvrď pripojenie.</p>`+B('syncNow','Synchronizovať teraz')+M('shareSyncNative()','↗ Poslať odkaz na pripojenie','')+B('disconnectSync','Odpojiť zariadenie','bg-rose-500/90 text-white')}
 const syncLink=()=>{const u=baseUrl();return u?u+'#sync='+btoa(JSON.stringify(FB_URL&&FB_URL.replace(/\/+$/,'')===SYNC.url?{c:SYNC.code}:{u:SYNC.url,c:SYNC.code})):''};
 function syncFill(){const box=$('syQR');if(!box)return;const l=syncLink();if(!l){box.innerHTML='Apka nebeží na webovej adrese (https) – odkaz sa nedá vytvoriť.';return}
