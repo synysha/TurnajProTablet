@@ -372,7 +372,8 @@ input[type="range"].rng::-moz-range-thumb{width:28px;height:28px;border-radius:5
 .fs-btn{display:none}
 @media (min-width:900px){
  .fs-btn{display:flex!important;flex-direction:column;align-items:center}
- #mainNav .fs-btn{margin-top:auto}
+ #mainNav .fs-btn{margin-top:10px}
+ #mainNav{overflow-y:auto;padding-bottom:max(20px,env(safe-area-inset-bottom))!important}
  #mainNav{width:112px!important}
  #mainViewport{margin-left:112px!important}
  #mainNav .nav-btn svg{width:34px!important;height:34px!important}
@@ -796,7 +797,7 @@ input[type="range"].rng::-moz-range-thumb{width:28px;height:28px;border-radius:5
 <div class="tournament-only surface-card rounded-2xl p-3.5 space-y-2.5"><div class="text-xs font-semibold text-white">Záloha a export</div><div class="grid grid-cols-2 gap-2.5"><button onclick="openPw('backup')" class="py-2 rounded-xl bg-[#27272C] text-white text-xs font-semibold">💾 Záloha dát</button><button onclick="exportXlsx()" class="py-2 rounded-xl bg-[#27272C] text-white text-xs font-semibold">📊 Export do Excelu</button></div></div>
 <div class="tournament-only surface-card rounded-2xl p-3.5 grid grid-cols-2 gap-2.5"><button onclick="resetData(0)" class="py-2 rounded-xl bg-[#27272C] text-white text-xs font-semibold">Skúšobné dáta</button><button onclick="resetTournament()" class="py-2 rounded-xl bg-[#27272C] text-rose-400 text-xs font-semibold">Reset turnaja</button></div>
 <p class="tournament-only text-xs text-zinc-400">Reset odstráni výsledky a štatistiky. Hráči, tímy a nastavenia ostanú. Vyžaduje heslo.</p>
-<footer class="text-center text-xs text-zinc-500 py-4" style="grid-column:1/-1">TurnajPro · v41</footer>
+<footer class="text-center text-xs text-zinc-500 py-4" style="grid-column:1/-1">TurnajPro · v42</footer>
             
 </div>
 
@@ -1652,10 +1653,20 @@ async function toggleFS(){
   else toast('Pre celú obrazovku pridaj aplikáciu na plochu a otvor ju cez ikonu.')
  }catch{toast('Prehliadač nepovolil celú obrazovku. Skús aplikáciu otvoriť z plochy.')}
 }
-(function(){let tried=false;
- if(matchMedia('(display-mode: fullscreen)').matches||!(document.documentElement.requestFullscreen||document.documentElement.webkitRequestFullscreen))return;
- addEventListener('pointerup',function f(event){if(tried||event.target.closest?.('#fsBtn'))return;tried=true;removeEventListener('pointerup',f);if(!fsOn())toggleFS()},{once:true});
-})();
+function updateFullscreenButton(){
+ const active=fsOn(),button=$('fsBtn')
+ button.querySelector('span').textContent=active?'Zmenšiť':'Celá obr.'
+ button.setAttribute('aria-label',active?'Opustiť celú obrazovku':'Celá obrazovka')
+}
+document.addEventListener('fullscreenchange',updateFullscreenButton)
+document.addEventListener('webkitfullscreenchange',updateFullscreenButton)
+// Installed Android apps may report fullscreen while the system bars are still visible.
+if((document.documentElement.requestFullscreen||document.documentElement.webkitRequestFullscreen)&&
+   (!matchMedia('(display-mode: fullscreen)').matches||matchMedia('(min-width:900px)').matches)){
+ addEventListener('pointerup',event=>{
+  if(!event.target.closest?.('#fsBtn')&&!fsOn())toggleFS()
+ },{once:true})
+}
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 
 // Plan each leg independently. Penalize consecutive games first, then short rests.

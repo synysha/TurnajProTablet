@@ -1,5 +1,5 @@
 /* TurnajPro – service worker: aplikácia funguje aj offline */
-const CACHE = 'turnajpro-v41';
+const CACHE = 'turnajpro-v42';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './favicon.png', './whistle.wav'];
 
 self.addEventListener('install', e => {
