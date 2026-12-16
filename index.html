@@ -9,6 +9,8 @@
     <meta name="theme-color" content="#0D0D0F">
     <meta name="color-scheme" content="dark">
     <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <style>html,body{background-color:#0D0D0F;color-scheme:dark}html:fullscreen{background:#0D0D0F}</style>
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-title" content="TurnajPro">
     <title>TurnajPro – Správa turnajov</title>
@@ -794,7 +796,7 @@ input[type="range"].rng::-moz-range-thumb{width:28px;height:28px;border-radius:5
 <div class="tournament-only surface-card rounded-2xl p-3.5 space-y-2.5"><div class="text-xs font-semibold text-white">Záloha a export</div><div class="grid grid-cols-2 gap-2.5"><button onclick="openPw('backup')" class="py-2 rounded-xl bg-[#27272C] text-white text-xs font-semibold">💾 Záloha dát</button><button onclick="exportXlsx()" class="py-2 rounded-xl bg-[#27272C] text-white text-xs font-semibold">📊 Export do Excelu</button></div></div>
 <div class="tournament-only surface-card rounded-2xl p-3.5 grid grid-cols-2 gap-2.5"><button onclick="resetData(0)" class="py-2 rounded-xl bg-[#27272C] text-white text-xs font-semibold">Skúšobné dáta</button><button onclick="resetTournament()" class="py-2 rounded-xl bg-[#27272C] text-rose-400 text-xs font-semibold">Reset turnaja</button></div>
 <p class="tournament-only text-xs text-zinc-400">Reset odstráni výsledky a štatistiky. Hráči, tímy a nastavenia ostanú. Vyžaduje heslo.</p>
-<footer class="text-center text-xs text-zinc-500 py-4" style="grid-column:1/-1">TurnajPro · v40</footer>
+<footer class="text-center text-xs text-zinc-500 py-4" style="grid-column:1/-1">TurnajPro · v41</footer>
             
 </div>
 
@@ -1641,10 +1643,18 @@ migrateRoster();switchMainTab('tournaments',true);setSubTab(S.sub||'matches');re
 /* ===== Celá obrazovka + PWA ===== */
 const isApp=()=>matchMedia('(display-mode: fullscreen)').matches||matchMedia('(display-mode: standalone)').matches||navigator.standalone;
 function fsOn(){return !!(document.fullscreenElement||document.webkitFullscreenElement)}
-function toggleFS(){const d=document.documentElement;try{if(fsOn()){(document.exitFullscreen||document.webkitExitFullscreen).call(document)}else{(d.requestFullscreen||d.webkitRequestFullscreen).call(d,{navigationUI:'hide'})}}catch(e){}}
+async function toggleFS(){
+ const d=document.documentElement
+ try{
+  if(fsOn())return await (document.exitFullscreen||document.webkitExitFullscreen).call(document)
+  if(d.requestFullscreen)await d.requestFullscreen({navigationUI:'hide'})
+  else if(d.webkitRequestFullscreen)d.webkitRequestFullscreen()
+  else toast('Pre celú obrazovku pridaj aplikáciu na plochu a otvor ju cez ikonu.')
+ }catch{toast('Prehliadač nepovolil celú obrazovku. Skús aplikáciu otvoriť z plochy.')}
+}
 (function(){let tried=false;
  if(matchMedia('(display-mode: fullscreen)').matches||!(document.documentElement.requestFullscreen||document.documentElement.webkitRequestFullscreen))return;
- addEventListener('pointerup',function f(){if(tried)return;tried=true;removeEventListener('pointerup',f);if(!fsOn())toggleFS()},{once:true});
+ addEventListener('pointerup',function f(event){if(tried||event.target.closest?.('#fsBtn'))return;tried=true;removeEventListener('pointerup',f);if(!fsOn())toggleFS()},{once:true});
 })();
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 
