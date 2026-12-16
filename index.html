@@ -622,7 +622,7 @@ input[type="range"].rng::-moz-range-thumb{width:28px;height:28px;border-radius:5
                  ========================================== -->
             <div id="screen-format" class="hidden space-y-4 pt-1">
 <div class="flex items-center justify-between gap-2"><div>
-                    <span class="text-[11px] uppercase tracking-widest text-[#8E8E93] font-semibold">Konfigurácia · v30</span>
+                    <span class="text-[11px] uppercase tracking-widest text-[#8E8E93] font-semibold">Konfigurácia · v31</span>
                     <h1 class="text-white text-xl font-bold tracking-tight mt-0.5">Formát & Pravidlá</h1>
                 </div>
 <button onclick="confirmFormat()" class="rounded-xl bg-emerald-500 px-4 py-2 text-xs font-bold text-black" style="flex-shrink:0">Potvrdiť formát</button>
@@ -1797,6 +1797,7 @@ function thSkip(id,v){const m=S.m.find(x=>x.id===id);if(!m)return;
 
 /* ===== Alarm po skončení času ===== */
 var ALM=null;
+// Metal whistle by strongbot, CC0, trimmed and normalized. https://freesound.org/people/strongbot/sounds/568995/
 const whistle=new Audio('whistle.wav')
 whistle.preload='auto'
 let soundRun=0,tones=[]
@@ -1853,10 +1854,10 @@ function alarmTone(){
  playSignal()
  try{navigator.vibrate?.([250,100,250,100,250])}catch{}
 }
-function alarmStart(m){alarmStop();ALM={id:m.id,n:0};const o=document.createElement('div');o.id='alarmOv';
+function alarmStart(m){alarmStop();ALM={id:m.id};const o=document.createElement('div');o.id='alarmOv';
  o.innerHTML=`<div class="al-ico">⏱</div><div class="al-t">Koniec zápasu</div><div class="al-m">${esc(m.a!=null?tn(m.a):'')} <b>${m.sa} : ${m.sb}</b> ${esc(m.b!=null?tn(m.b):'')}</div><div id="signalError" role="status" class="text-white text-xs"></div><button class="fin-btn2 al-b" onclick="alarmStop()">Koniec zápasu</button>`;
- $('phoneScreen').appendChild(o);alarmTone();ALM.iv=setInterval(()=>{ALM.n++;if(ALM.n>=14)return alarmStop();alarmTone()},1500)}
-function alarmStop(){if(ALM){stopSignal();try{navigator.vibrate?.(0)}catch{}clearInterval(ALM.iv);ALM=null}const o=$('alarmOv');if(o)o.remove()}
+ $('phoneScreen').appendChild(o);alarmTone();ALM.iv=setTimeout(alarmStop,21000)}
+function alarmStop(){if(ALM){stopSignal();try{navigator.vibrate?.(0)}catch{}clearTimeout(ALM.iv);ALM=null}const o=$('alarmOv');if(o)o.remove()}
 setInterval(()=>{if(!S||!S.m)return;S.m.forEach(m=>{if(m.t0&&tmLeft(m)<=0){m.tl=0;m.t0=0;save();alarmStart(m);if(lbOn&&cur===m.id){const b=$('liveBoard');b.classList.add('lb-flash');setTimeout(()=>b.classList.remove('lb-flash'),3000)}}});if(lbOn||modalOpen)tmDraw()},250);
 
 /* ===== Reset turnaja (chránený heslom) ===== */
