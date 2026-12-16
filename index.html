@@ -397,6 +397,7 @@ input[type="range"].rng::-moz-range-thumb{width:28px;height:28px;border-radius:5
 #tpDialog{width:min(430px,94vw);max-height:85dvh;margin:auto;padding:20px;background:#17171b;border:1px solid #ffffff20;border-radius:22px;color:white;font-size:14px;overflow:auto;overscroll-behavior:contain}
 #tpDialog::backdrop{background:#000b;backdrop-filter:blur(5px)}
 .tp-logo{display:inline-grid;place-items:center;vertical-align:middle;flex-shrink:0;background:#14141a;color:white;font-size:calc(var(--sz)*.36);font-weight:800;line-height:1;width:var(--sz);height:var(--sz);border:2px solid var(--club);border-radius:34%;box-shadow:inset 0 -4px var(--club);overflow:hidden}
+.tp-logo:empty{background:var(--club);box-shadow:inset 0 -3px rgba(0,0,0,.12)}
 .tp-logo img{width:100%;height:100%;object-fit:contain}
 .tp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,43%),1fr));gap:10px;width:min(100%,1000px);overflow:auto;align-items:start}
 .tp-squad,.tp-next{background:#19191e;border-radius:14px;padding:12px;font-size:13px;font-weight:600;overflow-wrap:anywhere}
@@ -781,7 +782,7 @@ input[type="range"].rng::-moz-range-thumb{width:28px;height:28px;border-radius:5
 <div class="tournament-only surface-card rounded-2xl p-3.5 space-y-2.5"><div class="text-xs font-semibold text-white">Záloha a export</div><div class="grid grid-cols-2 gap-2.5"><button onclick="openPw('backup')" class="py-2 rounded-xl bg-[#27272C] text-white text-xs font-semibold">💾 Záloha dát</button><button onclick="exportXlsx()" class="py-2 rounded-xl bg-[#27272C] text-white text-xs font-semibold">📊 Export do Excelu</button></div></div>
 <div class="tournament-only surface-card rounded-2xl p-3.5 grid grid-cols-2 gap-2.5"><button onclick="resetData(0)" class="py-2 rounded-xl bg-[#27272C] text-white text-xs font-semibold">Skúšobné dáta</button><button onclick="resetTournament()" class="py-2 rounded-xl bg-[#27272C] text-rose-400 text-xs font-semibold">Reset turnaja</button></div>
 <p class="tournament-only text-xs text-zinc-400">Reset odstráni výsledky a štatistiky. Hráči, tímy a nastavenia ostanú. Vyžaduje heslo.</p>
-<footer class="text-center text-xs text-zinc-500 py-4" style="grid-column:1/-1">TurnajPro · v35</footer>
+<footer class="text-center text-xs text-zinc-500 py-4" style="grid-column:1/-1">TurnajPro · v36</footer>
             
 </div>
 
@@ -936,7 +937,6 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const note=t=>`<div class="surface-card rounded-2xl p-4 text-center text-xs text-[#8E8E93]">${t}</div>`;
 const tn=i=>i==null||!S.teams[i]?'?':esc(S.teams[i].name);
-const code=i=>{if(i==null||!S.teams[i])return'?';const w=S.teams[i].name.trim().split(/\s+/);return esc((w.length>1?w.map(x=>x[0]).join('').slice(0,2):w[0].slice(0,2)).toUpperCase())};
 const pteam=p=>S.teams[p.team]?esc(S.teams[p.team].name):'Bez tímu';
 const win=m=>!m?null:m.st==='BYE'?m.a:m.st==='FIN'&&m.sa!==m.sb?(m.sa>m.sb?m.a:m.b):m.st==='FIN'&&m.pw?(m.pw==='A'?m.a:m.b):null;
 let tt=null;
@@ -1786,7 +1786,7 @@ function clubColor(i){
 function crest(i,size=25){
  const t=S.teams[i]
  if(!t)return ''
- const logo=/^data:image\/(png|jpeg|webp);base64,/.test(t.logo)?`<img alt="" src="${esc(t.logo)}">`:code(i)
+ const logo=/^data:image\/(png|jpeg|webp);base64,/.test(t.logo)?`<img alt="" src="${esc(t.logo)}">`:''
  return `<span class="tp-logo" style="--club:${clubColor(i)};--sz:${size}px">${logo}</span>`
 }
 function teamDialog(title,html){
@@ -1803,7 +1803,8 @@ function editClub(i){
  <p id="clubStatus" role="status"></p><button class="tp-btn tp-main" id="saveClub">Uložiť vzhľad</button>`)
  let logo=t.logo,revision=0
  const submit=$('saveClub'),status=$('clubStatus'),preview=$('clubPreview')
- $('removeClubLogo').onclick=()=>{revision++;logo=null;preview.textContent=code(i);submit.disabled=false;status.textContent='';$('clubFile').value=''}
+ document.getElementById('clubColor').oninput=e=>preview.firstElementChild.style.setProperty('--club',e.target.value)
+ $('removeClubLogo').onclick=()=>{revision++;logo=null;preview.querySelector('.tp-logo').replaceChildren();submit.disabled=false;status.textContent='';$('clubFile').value=''}
  $('clubFile').onchange=async e=>{
   const file=e.target.files[0];if(!file)return
   const token=++revision,url=URL.createObjectURL(file)
@@ -1814,7 +1815,7 @@ function editClub(i){
    const c=document.createElement('canvas');c.width=c.height=96
    const scale=96/Math.max(img.naturalWidth,img.naturalHeight),w=img.naturalWidth*scale,h=img.naturalHeight*scale
    c.getContext('2d').drawImage(img,(96-w)/2,(96-h)/2,w,h)
-   logo=c.toDataURL('image/png');preview.innerHTML=`<img width="58" src="${logo}">`;status.textContent=''
+   logo=c.toDataURL('image/png');preview.querySelector('.tp-logo').innerHTML=`<img width="58" src="${logo}">`;status.textContent=''
   }catch{status.textContent='Obrázok sa nepodarilo načítať.'}
   finally{URL.revokeObjectURL(url);if(token===revision)submit.disabled=false}
  }
