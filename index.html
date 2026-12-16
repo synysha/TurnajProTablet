@@ -244,6 +244,7 @@ html{background:#0D0D0F}
 .ko-champ{margin-top:10px;padding:7px 10px;border-radius:10px;background:rgba(245,158,11,.14);color:#fbbf24;font-weight:800;font-size:12px;text-align:center}
 
 .gm{border-left-width:4px}
+#matchesContainer .first-match{background-color:#26262e;background-image:linear-gradient(115deg,#ffffff06,transparent)}
 .gm-0{border-left-color:#10b981}.gm-1{--ral-5015:#0089B6;border-left-color:var(--ral-5015)}.gm-2{border-left-color:#f59e0b}.gm-3{border-left-color:#f472b6}
 .gm-st{color:rgba(255,255,255,.75)}
 .gm-0 .gm-st{color:#6ee7b7}.gm-1 .gm-st{color:var(--ral-5015)}.gm-2 .gm-st{color:#fcd34d}.gm-3 .gm-st{color:#f9a8d4}
@@ -553,7 +554,7 @@ input[type="range"].rng::-moz-range-thumb{width:28px;height:28px;border-radius:5
                         <span id="currentFormatLabel">Formát: Skupiny + Play-off</span>
                         <span>Klikni na zápas pre zápis</span>
                     </div>
-<div id="nextCard"></div>
+
 <div id="drawPanel" class="surface-card rounded-2xl p-3 space-y-3">
 <div class="flex flex-wrap gap-2"><button id="drawBtn" class="rounded-xl bg-emerald-500 px-4 py-2 text-xs font-bold text-black" onclick="drawTeams()">Žrebovať skupiny</button><button id="scheduleBtn" class="rounded-xl bg-emerald-500 px-4 py-2 text-xs font-bold text-black" onclick="createScheduleFromTeams()">                            Vytvoriť rozpis →
                         </button>
@@ -814,7 +815,7 @@ input[type="range"].rng::-moz-range-thumb{width:28px;height:28px;border-radius:5
 <div class="tournament-only surface-card rounded-2xl p-3.5 space-y-2.5"><div class="text-xs font-semibold text-white">Záloha a export</div><div class="grid grid-cols-2 gap-2.5"><button onclick="openPw('backup')" class="py-2 rounded-xl bg-[#27272C] text-white text-xs font-semibold">💾 Záloha dát</button><button onclick="exportXlsx()" class="py-2 rounded-xl bg-[#27272C] text-white text-xs font-semibold">📊 Export do Excelu</button></div></div>
 <div class="tournament-only surface-card rounded-2xl p-3.5 grid grid-cols-2 gap-2.5"><button onclick="resetData(0)" class="py-2 rounded-xl bg-[#27272C] text-white text-xs font-semibold">Skúšobné dáta</button><button onclick="resetTournament()" class="py-2 rounded-xl bg-[#27272C] text-rose-400 text-xs font-semibold">Reset turnaja</button></div>
 <p class="tournament-only text-xs text-zinc-400">Reset odstráni výsledky a štatistiky. Hráči, tímy a nastavenia ostanú. Vyžaduje heslo.</p>
-<footer class="text-center text-xs text-zinc-500 py-4" style="grid-column:1/-1">TurnajPro · v43</footer>
+<footer class="text-center text-xs text-zinc-500 py-4" style="grid-column:1/-1">TurnajPro · v44</footer>
             
 </div>
 
@@ -1189,15 +1190,25 @@ function sync(){const gm=S.m.filter(m=>!m.ko);
 function slots(){const o={};let k=0;S.m.forEach(m=>{if(m.st!=='BYE'&&m.st!=='SKIP'){const t=ST()+k*(S.rules.dur+breakMinutes());o[m.id]={t:hm(t)};k++}});return o}
 
 function renderMatches(){const sl=slots(),rk={LIVE:0,UP:1,FIN:2,SKIP:3},L=S.m.filter(m=>m.st!=='BYE').sort((a,b)=>rk[a.st]-rk[b.st]);
- const next=upcoming();$('nextCard').innerHTML=next?nextMarkup(next):''
+ // Number the original schedule before live and completed games are reordered.
+ const counts=new Map(),labels=new Map()
+ for(const m of S.m){
+  if(m.ko||m.st==='BYE')continue
+  const round=m.rd||1,num=(counts.get(round)||0)+1
+  counts.set(round,num)
+  labels.set(m,(S.groups.length>1?esc(m.stage)+' · ':'')+round+'. kolo · '+num+'. zápas')
+ }
  $('currentFormatLabel').textContent='Formát: '+S.fmt;
  $('liveBadge').style.display=S.m.some(m=>m.st==='LIVE')?'':'none';
- const kkey=m=>m.th?'b':m.stage==='Finále'?'f':m.stage==='Semifinále'?'s':m.stage==='Štvrťfinále'?'q':'o',RRn=()=>S.rules.rr||1,stageChip=m=>`<span class="ko-chip ko-chip-${kkey(m)}">${m.stage}</span>`,sec=t=>`<div class="msec">${t}</div>`;
+ const kkey=m=>m.th?'b':m.stage==='Finále'?'f':m.stage==='Semifinále'?'s':m.stage==='Štvrťfinále'?'q':'o',stageChip=m=>`<span class="ko-chip ko-chip-${kkey(m)}">${m.stage}</span>`,sec=t=>`<div class="msec">${t}</div>`;
+ let firstCard=true
  const card=(m,gi)=>{
+  const highlight=firstCard
+  firstCard=false
   const live=m.st==='LIVE',fin=m.st==='FIN',s=sl[m.id]||{t:'–'},
   badge=live?'<span class="inline-flex items-center gap-1.5 text-[10px] font-bold text-emerald-400 bg-emerald-500/15 px-2 py-0.5 rounded-full"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400 live-dot"></span> LIVE</span>':m.st==='SKIP'?'<span class="text-[10px] font-bold text-amber-400 bg-amber-500/15 px-2 py-0.5 rounded-full">Nehralo sa</span>':fin?'<span class="text-[10px] font-semibold text-[#8E8E93] bg-white/5 px-2 py-0.5 rounded-full">Ukončené</span>':`<span class="text-[10px] font-medium text-[#8E8E93]">${s.t}</span>`,
   row=(t,x)=>`<div class="flex items-center justify-between"><div class="flex items-center gap-2.5">${crest(t)}<span class="text-xs font-semibold text-white">${t==null?'Čaká sa':tn(t)}</span></div><span class="text-sm font-extrabold ${live?'text-emerald-400':'text-white'}">${m.st==='UP'||m.st==='SKIP'?'-':x}</span></div>`;
-  return `<div onclick="openMatchModal('${m.id}')" class="surface-card surface-card-hover rounded-2xl p-3.5 cursor-pointer transition ${live?'border-emerald-500/35':''}${(m.ko?' ko-card ko-'+kkey(m)+(m.st==='SKIP'?' th-skip':''):' gm gm-'+(gi%2))}"><div class="flex items-center justify-between text-[11px] text-[#8E8E93] pb-2.5 hairline-b"><span class="font-medium">${m.ko?stageChip(m):`<span class="gm-st">${m.stage}${RRn()>1&&m.rd?' • '+m.rd+'. kolo':''}</span>`} • ${s.t}</span>${badge}</div><div class="pt-2.5 space-y-2">${row(m.a,m.sa+pn(m,'a'))}${row(m.b,m.sb+pn(m,'b'))}</div>${m.pw?`<div class="ko-pen">Penalty ${m.pa} : ${m.pb}</div>`:''}${m.ko&&m.stage==='Finále'&&fin&&win(m)!=null?`<div class="ko-champ">🏆 Víťaz: ${tn(win(m))}</div>`:''}${m.th&&fin&&win(m)!=null?`<div class="ko-champ ko-bronze">🥉 3. miesto: ${tn(win(m))}</div>`:''}${m.th?(m.st==='SKIP'?`<button onclick="event.stopPropagation();thSkip('${m.id}',0)" class="th-btn">↺ Obnoviť zápas</button>`:m.st!=='FIN'?`<button onclick="event.stopPropagation();thSkip('${m.id}',1)" class="th-btn">Nehralo sa</button>`:''):''}</div>`};
+  return `<div onclick="openMatchModal('${m.id}')" class="surface-card surface-card-hover rounded-2xl p-3.5 cursor-pointer transition ${highlight?'first-match ':''}${live?'border-emerald-500/35':''}${(m.ko?' ko-card ko-'+kkey(m)+(m.st==='SKIP'?' th-skip':''):' gm gm-'+(gi%2))}"><div class="flex items-center justify-between text-[11px] text-[#8E8E93] pb-2.5 hairline-b"><span class="font-medium">${m.ko?stageChip(m):`<span class="gm-st">${labels.get(m)}</span>`}${m.st==='UP'?'':' • '+s.t}</span>${badge}</div><div class="pt-2.5 space-y-2">${row(m.a,m.sa+pn(m,'a'))}${row(m.b,m.sb+pn(m,'b'))}</div>${m.pw?`<div class="ko-pen">Penalty ${m.pa} : ${m.pb}</div>`:''}${m.ko&&m.stage==='Finále'&&fin&&win(m)!=null?`<div class="ko-champ">🏆 Víťaz: ${tn(win(m))}</div>`:''}${m.th&&fin&&win(m)!=null?`<div class="ko-champ ko-bronze">🥉 3. miesto: ${tn(win(m))}</div>`:''}${m.th?(m.st==='SKIP'?`<button onclick="event.stopPropagation();thSkip('${m.id}',0)" class="th-btn">↺ Obnoviť zápas</button>`:m.st!=='FIN'?`<button onclick="event.stopPropagation();thSkip('${m.id}',1)" class="th-btn">Nehralo sa</button>`:''):''}</div>`};
  const nK=S.ko?Math.log2(S.ko.size):0,pri=m=>m.th?1:m.r==nK-1?0:2+(nK-2-m.r),K=L.filter(m=>m.ko).sort((a,b)=>pri(a)-pri(b)||rk[a.st]-rk[b.st]||(a.i||0)-(b.i||0)),Gm=L.filter(m=>!m.ko);
  $('matchesContainer').innerHTML=!L.length&&S.teams.length&&S.confirmed!==false?'':!L.length?note('<button class="text-emerald-400 font-semibold" onclick="resumeSetup()">'+setupLabel()+' →</button>'):(K.length?sec('🏆 Play-off')+K.map(card).join('')+(Gm.length?sec('Skupinová fáza'):''):'')+Gm.map(card).join('')}
 
