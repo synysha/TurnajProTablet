@@ -260,7 +260,7 @@ html{background:#0D0D0F}
 .pn-col{display:flex;flex-direction:column;align-items:center;gap:1.4vmin;min-width:26vmin}
 .pn-n{color:#d4d4d8;font-weight:800;font-size:clamp(16px,3vmin,30px);max-width:34vmin;text-align:center}
 .pn-v{color:#fff;font-weight:900;font-size:clamp(70px,22vmin,220px);line-height:1}
-.pn-b{display:flex;gap:2vmin}.pn-b button{width:clamp(54px,11vmin,96px);height:clamp(54px,11vmin,96px);border-radius:50%;background:#27272C;color:#fff;font-size:clamp(26px,5vmin,48px);font-weight:800}
+.pn-v{touch-action:manipulation;user-select:none;min-width:26vmin}
 .pn-btns{display:flex;gap:12px}
 #champOv{position:absolute;inset:0;z-index:75;background:radial-gradient(900px 700px at 50% 18%,#4a3410 0%,#0D0D0F 66%);overflow:auto;animation:fadeIn .4s both}
 #champOv.out{opacity:0;transition:opacity .35s}
@@ -412,6 +412,34 @@ input[type="range"].rng::-moz-range-thumb{width:28px;height:28px;border-radius:5
 .tp-podium strong{display:block;padding:10px 2px;margin-top:8px;height:calc(14vmin - var(--rank)*3vmin + 24px);background:linear-gradient(#ffffff24,#ffffff04);border-top:3px solid var(--metal);border-radius:12px;color:var(--metal);font-size:clamp(18px,4vmin,36px)}
 @keyframes tp-rise{from{transform:translateY(16px);opacity:0}to{transform:none;opacity:1}}
 @media(prefers-reduced-motion:reduce){.tp-in,.tp-podium>div{animation:none}}
+
+#subview-table :is(td,th){padding-inline:4px;font-variant-numeric:tabular-nums}
+#subview-table :is(td,th):first-child{padding-left:9px}
+#subview-table :is(td,th):last-child{padding-right:9px}
+#subview-table td:nth-child(2){overflow-wrap:anywhere}
+#subview-table td:nth-child(7){white-space:nowrap}
+.bracket-full{height:100%;gap:1vmin;padding:max(8px,env(safe-area-inset-top)) max(4vw,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(4vw,env(safe-area-inset-left))}
+.br-head{width:100%;max-width:1600px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.br-head .fin-h{font-size:clamp(18px,5vmin,38px)}
+.br-head .fin-btn{animation:none;padding:8px 14px;font-size:14px}
+.bracket-full .fbr{flex:1;min-height:0;justify-content:safe center}
+.bracket-full .fcol{min-width:150px;max-width:620px}
+.bracket-full .fth-row{width:100%;align-items:stretch;gap:0;margin-top:1vmin;text-align:center}
+.bracket-full .fth-row .fc{text-align:left}
+.bracket-full .fcol.fin:has(.fth-row) .rb2{flex:0}
+.bracket-full .fcol.fin{justify-content:center}
+.bracket-full .fcol.fin:has(.fth-row){justify-content:space-evenly}
+.bracket-full .fcon:has(+ .fin .fth-row){visibility:hidden}
+.bracket-full .fcol-h{margin-bottom:1vmin}
+@media(orientation:landscape){
+ .bracket-full{padding-inline:max(6vw,env(safe-area-inset-left)) max(6vw,env(safe-area-inset-right))}
+ .bracket-full .fc{padding:.6vmin 2vmin;border-radius:12px}
+ .bracket-full .fc-r{padding:.6vmin 0;line-height:1.2}
+ .bracket-full .rb2{gap:1vmin}
+ .bracket-full .fcon{flex-basis:3vmin}
+ .bracket-full .fcol:has(.fc:nth-child(3)) .fc-r{padding:0;font-size:clamp(11px,3.4vmin,16px)}
+ .bracket-full .fcol:has(.fc:nth-child(3)) .tp-logo{--sz:clamp(13px,4.6vmin,22px)!important}
+}
 </style>
 </head>
 <body>
@@ -473,7 +501,7 @@ input[type="range"].rng::-moz-range-thumb{width:28px;height:28px;border-radius:5
                         </div>
                     </div>
                 </div>
-<div class="flex items-center gap-3 flex-wrap"><div class="grid grid-cols-4 p-1 rounded-xl bg-[#18181B] border border-white/10 flex-1">
+<div class="flex items-center gap-3 flex-wrap"><div class="grid grid-cols-4 p-1 rounded-xl bg-[#18181B] border border-white/10" style="flex:1 1 340px;min-width:min(100%,320px)">
                     <button onclick="setSubTab('matches')" id="subtab-matches" class="py-1.5 text-xs font-semibold rounded-lg bg-[#27272C] text-white shadow-sm transition">
                         Zápasy
                     </button>
@@ -484,7 +512,7 @@ input[type="range"].rng::-moz-range-thumb{width:28px;height:28px;border-radius:5
                         Pavúk
                     </button>
 <button onclick="setSubTab('stats')" id="subtab-stats" class="py-1.5 text-xs font-medium rounded-lg text-[#8E8E93] transition">Štatistiky</button>
-                </div><button id="bracketFsBtn" onclick="showBracketFull()" class="hidden px-3 py-2 rounded-xl bg-white text-black text-xs font-bold">⛶ Pavúk na celú obrazovku</button><button id="champBtn" onclick="showChampion()" class="hidden px-3 py-2 rounded-xl bg-amber-400 text-black text-xs font-bold">🏆 Víťaz a diplom</button></div>
+                </div><button id="bracketFsBtn" onclick="showBracketFull()" class="hidden px-3 py-2 rounded-xl bg-white text-black text-xs font-bold">⛶ Celá obrazovka</button><button id="champBtn" onclick="showChampion()" class="hidden px-3 py-2 rounded-xl bg-amber-400 text-black text-xs font-bold">🏆 Víťaz a diplom</button></div>
 
                 <!-- SUBVIEW 1: MATCHES LIST -->
                 <div id="subview-matches" class="space-y-2.5">
@@ -649,12 +677,12 @@ input[type="range"].rng::-moz-range-thumb{width:28px;height:28px;border-radius:5
                  ========================================== -->
             <div id="screen-format" class="hidden space-y-4 pt-1">
 <div class="flex items-center justify-between gap-2"><div>
-                    <span class="text-[11px] uppercase tracking-widest text-[#8E8E93] font-semibold"><span id="formatScope">Konfigurácia</span> · v34</span>
+                    <span class="text-[11px] uppercase tracking-widest text-[#8E8E93] font-semibold"><span id="formatScope">Konfigurácia</span></span>
                     <h1 id="formatTitle" class="text-white text-xl font-bold tracking-tight mt-0.5">Formát & Pravidlá</h1>
                 </div>
 <button onclick="confirmFormat()" class="rounded-xl bg-emerald-500 px-4 py-2 text-xs font-bold text-black" style="flex-shrink:0">Potvrdiť formát</button>
 </div>
-<p id="presetHint" hidden class="text-xs text-zinc-400" style="grid-column:1/-1">Uložené predvoľby sa použijú iba pri vytvorení nového turnaja. Každý turnaj má vlastné nastavenia.</p>
+<p id="presetHint" hidden class="text-xs text-zinc-400" style="grid-column:1/-1">Zmeny sa ukladajú automaticky a platia iba pre nové turnaje.</p>
 <div style="grid-column:1/-1" class="surface-card rounded-2xl p-4 space-y-3"><strong class="text-sm">1. Systém turnaja</strong>                <!-- Quick Format Switcher Pill Bar -->
                 <div class="flex gap-1.5 overflow-x-auto app-scroll pb-0.5">
                     <button onclick="setTournamentFormat('Skupiny + Play-off')" data-format="Skupiny + Play-off" class="format-pill px-3 py-1.5 rounded-full text-[11px] font-semibold whitespace-nowrap bg-white text-black transition">
@@ -753,6 +781,7 @@ input[type="range"].rng::-moz-range-thumb{width:28px;height:28px;border-radius:5
 <div class="tournament-only surface-card rounded-2xl p-3.5 space-y-2.5"><div class="text-xs font-semibold text-white">Záloha a export</div><div class="grid grid-cols-2 gap-2.5"><button onclick="openPw('backup')" class="py-2 rounded-xl bg-[#27272C] text-white text-xs font-semibold">💾 Záloha dát</button><button onclick="exportXlsx()" class="py-2 rounded-xl bg-[#27272C] text-white text-xs font-semibold">📊 Export do Excelu</button></div></div>
 <div class="tournament-only surface-card rounded-2xl p-3.5 grid grid-cols-2 gap-2.5"><button onclick="resetData(0)" class="py-2 rounded-xl bg-[#27272C] text-white text-xs font-semibold">Skúšobné dáta</button><button onclick="resetTournament()" class="py-2 rounded-xl bg-[#27272C] text-rose-400 text-xs font-semibold">Reset turnaja</button></div>
 <p class="tournament-only text-xs text-zinc-400">Reset odstráni výsledky a štatistiky. Hráči, tímy a nastavenia ostanú. Vyžaduje heslo.</p>
+<footer class="text-center text-xs text-zinc-500 py-4" style="grid-column:1/-1">TurnajPro · v35</footer>
             
 </div>
 
@@ -927,7 +956,7 @@ function editRules(patch){
  const target=formatTarget()
  if(target.locked){renderRules();return toast('Turnaj je zamknutý 🔒')}
  Object.assign(target.rules,patch)
- if(formatDraft)renderRules()
+ if(formatDraft){saveDefaults();renderRules()}
  else renderAll()
 }
 function storeDefaults(formatDefaults,formatTs,formatRoom){
@@ -936,11 +965,16 @@ function storeDefaults(formatDefaults,formatTs,formatRoom){
  Object.assign(G,patch)
 }
 function saveDefaults(){
+ if(!formatDraft)return
+ const {fmt,rules}=formatDraft
+ if(fmt==='Skupiny + Play-off'&&(rules.groups*rules.adv<2||minTeams(formatDraft)>8)){
+  formatDraft=copyFormat(G.formatDefaults)
+  return toast('Vyber aspoň 2 postupujúce tímy spolu a najviac 8 tímov v turnaji.')
+ }
  try{storeDefaults(copyFormat(formatDraft),Math.max(Date.now(),(G.formatTs||0)+1),SYNC?h53(sBase()):null)}
  catch{return toast('Predvoľby sa nepodarilo uložiť. Skontroluj voľné miesto.')}
  syncHook()
- switchMainTab('tournaments')
- toast('Predvoľby pre nové turnaje sú uložené')
+
 }
 function switchMainTab(tab,keep){
  const presets=inList&&tab==='format'
@@ -1109,9 +1143,9 @@ function createScheduleFromTeams(){
  createSchedule();switchMainTab('tournaments');setSubTab('matches')
 }
 
-function stand(g){const t={},R=S.rules;S.groups[g].forEach(x=>t[x]={t:x,z:0,gf:0,ga:0,pts:0});
+function stand(g){const t={},R=S.rules;S.groups[g].forEach(x=>t[x]={t:x,z:0,v:0,r:0,p:0,gf:0,ga:0,pts:0});
  S.m.forEach(m=>{if(m.ko||m.g!==g||m.st!=='FIN')return;const A=t[m.a],B=t[m.b];A.z++;B.z++;A.gf+=m.sa;A.ga+=m.sb;B.gf+=m.sb;B.ga+=m.sa;
-  if(m.sa>m.sb)A.pts+=R.winPts;else if(m.sa<m.sb)B.pts+=R.winPts;else{A.pts+=R.drawPts;B.pts+=R.drawPts}});
+  if(m.sa>m.sb){A.v++;B.p++;A.pts+=R.winPts}else if(m.sa<m.sb){B.v++;A.p++;B.pts+=R.winPts}else{A.r++;B.r++;A.pts+=R.drawPts;B.pts+=R.drawPts}});
  return Object.values(t).sort((a,b)=>b.pts-a.pts||(b.gf-b.ga)-(a.gf-a.ga)||b.gf-a.gf)}
 function sync(){const gm=S.m.filter(m=>!m.ko);
  if(S.fmt==='Skupiny + Play-off'&&S.groups.length){const done=gm.length&&gm.every(m=>m.st==='FIN');
@@ -1138,7 +1172,7 @@ function renderMatches(){const sl=slots(),rk={LIVE:0,UP:1,FIN:2,SKIP:3},L=S.m.fi
 function renderTables(){const el=$('subview-table');
  if(!S.groups.length){el.innerHTML=note(S.fmt==='Pavúk KO'?'Pavúk nemá tabuľku.':'Najprv vytvor rozpis.');return}
  const adv=S.fmt==='Skupiny + Play-off'?S.rules.adv:0;
- el.innerHTML=S.groups.map((_,g)=>`<div class="surface-card rounded-2xl overflow-hidden"><div class="px-3.5 py-2.5 hairline-b flex items-center justify-between"><span class="text-xs font-bold text-white">${S.groups.length>1?'Skupina '+'ABCD'[g]:'Tabuľka'} • Priebežné poradie</span>${adv?`<span class="text-[10px] text-emerald-400 font-semibold">Top ${adv} postupujú</span>`:''}</div><div class="overflow-x-auto"><table class="w-full text-left border-collapse"><thead><tr class="text-[10px] uppercase text-[#8E8E93] hairline-b"><th class="py-2 pl-3.5 pr-1">#</th><th class="py-2 px-1">Tím</th><th class="py-2 px-1.5 text-center">Z</th><th class="py-2 px-1.5 text-center">Skóre</th><th class="py-2 pr-3.5 pl-1.5 text-right">B</th></tr></thead><tbody class="divide-y divide-white/[0.07] text-xs">${stand(g).map((t,i)=>{const q=i<adv;return `<tr class="${q?'bg-emerald-500/[0.04]':''}"><td class="py-2.5 pl-3.5 pr-1 font-bold ${q?'text-emerald-400':'text-[#8E8E93]'}">${i+1}</td><td class="py-2.5 px-1 font-semibold text-white">${crest(t.t,20)} ${tn(t.t)}</td><td class="py-2.5 px-1.5 text-center text-[#8E8E93]">${t.z}</td><td class="py-2.5 px-1.5 text-center text-[#8E8E93]">${t.gf}:${t.ga}</td><td class="py-2.5 pr-3.5 pl-1.5 text-right font-extrabold text-white">${t.pts}</td></tr>`}).join('')}</tbody></table></div></div>`).join('')}
+ el.innerHTML=S.groups.map((_,g)=>`<div class="surface-card rounded-2xl overflow-hidden"><div class="px-3.5 py-2.5 hairline-b flex items-center justify-between"><span class="text-xs font-bold text-white">${S.groups.length>1?'Skupina '+'ABCD'[g]:'Tabuľka'} • Priebežné poradie</span>${adv?`<span class="text-[10px] text-emerald-400 font-semibold">Top ${adv} postupujú</span>`:''}</div><div class="overflow-x-auto"><table class="w-full text-left border-collapse"><thead><tr class="text-[10px] uppercase text-[#8E8E93] hairline-b"><th class="py-2 pl-3.5 pr-1">#</th><th class="py-2 px-1">Tím</th><th class="py-2 px-1.5 text-center">Z</th><th class="text-center" title="Výhry">V</th><th class="text-center" title="Remízy">R</th><th class="text-center" title="Prehry">P</th><th class="py-2 px-1.5 text-center">Skóre</th><th class="py-2 pr-3.5 pl-1.5 text-right">B</th></tr></thead><tbody class="divide-y divide-white/[0.07] text-xs">${stand(g).map((t,i)=>{const q=i<adv;return `<tr class="${q?'bg-emerald-500/[0.04]':''}"><td class="py-2.5 pl-3.5 pr-1 font-bold ${q?'text-emerald-400':'text-[#8E8E93]'}">${i+1}</td><td class="py-2.5 px-1 font-semibold text-white">${crest(t.t,20)} ${tn(t.t)}</td><td class="py-2.5 px-1.5 text-center text-[#8E8E93]">${t.z}</td><td class="text-center">${t.v}</td><td class="text-center">${t.r}</td><td class="text-center">${t.p}</td><td class="py-2.5 px-1.5 text-center text-[#8E8E93]">${t.gf}:${t.ga}</td><td class="py-2.5 pr-3.5 pl-1.5 text-right font-extrabold text-white">${t.pts}</td></tr>`}).join('')}</tbody></table></div></div>`).join('')}
 
 function updBFS(){const b=$('bracketFsBtn');if(b)b.classList.toggle('hidden',!(S&&S.sub==='bracket'&&S.ko));const c=$('champBtn');if(c)c.classList.toggle('hidden',!(S&&S.champId!=null))}
 function renderBracket(){const el=$('subview-bracket');updBFS();
@@ -1156,7 +1190,7 @@ function renderGen(){$('tcountBox').innerHTML=[2,3,4,5,6,7,8].map(n=>`<button on
  $('poolCountLabel').textContent=S.players.filter(isOn).length;$('partCount').textContent=S.players.length;renderSetup();
  renderExclusions()
  $('generatedTeamsContainer').innerHTML=!S.teams.length?note('Zatiaľ žiadne tímy. Klikni na Vygenerovať.'):S.teams.map((t,i)=>{const ps=S.players.filter(p=>isOn(p)&&p.team===i),avg=ps.length?(ps.reduce((a,p)=>a+p.rating,0)/ps.length).toFixed(1):'0.0';
-  return `<div class="surface-card rounded-2xl p-3.5 space-y-2.5"><div class="flex items-center justify-between pb-2 hairline-b"><div class="flex items-center gap-2 min-w-0">${crest(i,30)}<input value="${esc(t.name)}" onchange="renameTeam(${i},this.value)" class="bg-transparent text-xs font-bold text-white outline-none w-24 min-w-0"><span class="text-[10px] text-[#8E8E93]">(${ps.length} hráči)</span></div><span class="text-[11px] font-bold text-amber-400">${ps.reduce((s,p)=>s+Number(p.rating),0)} ★ · Ø ${avg} ★</span></div><button class="tp-btn" onclick="editClub(${i})">Farba a logo</button>${ps.map(p=>`<div class="flex items-center gap-1.5 text-xs py-0.5">${av(p,24)}<span class="text-white/90">${esc(p.name)}</span>${CB(p)}${S.locked||touched()?'':`<button class="ml-auto text-emerald-400 font-semibold py-2" onclick="swapSheet(${p.id})">⇄ Vymeniť</button>`}</div>`).join('')}</div>`}).join('')}
+  return `<div class="surface-card rounded-2xl p-3.5 space-y-2.5"><div class="flex items-center justify-between pb-2 hairline-b"><div class="flex items-center gap-2 min-w-0"><button class="shrink-0 grid place-items-center" style="min-height:44px;min-width:44px" aria-label="Farba a logo – ${esc(t.name)}" onclick="editClub(${i})">${crest(i,34)}</button><input value="${esc(t.name)}" onchange="renameTeam(${i},this.value)" class="bg-transparent text-xs font-bold text-white outline-none w-24 min-w-0"><span class="text-[10px] text-[#8E8E93]">(${ps.length} hráči)</span></div><span class="text-[11px] font-bold text-amber-400">${ps.reduce((s,p)=>s+Number(p.rating),0)} ★ · Ø ${avg} ★</span></div>${ps.map(p=>`<div class="flex items-center gap-1.5 text-xs py-0.5">${av(p,24)}<span class="text-white/90">${esc(p.name)}</span>${CB(p)}${S.locked||touched()?'':`<button class="ml-auto text-emerald-400 font-semibold py-2" onclick="swapSheet(${p.id})">⇄ Vymeniť</button>`}</div>`).join('')}</div>`}).join('')}
 
 const SEL='bg-[#27272C] text-white text-xs font-medium px-2.5 py-2 rounded-lg border border-white/10 outline-none';
 function setStatsCategory(c){S.stat=c;renderStats();save()}
@@ -1262,7 +1296,7 @@ let gpend=null;
 const touched=()=>S.m.some(m=>m.st!=='UP'&&m.st!=='BYE'&&m.st!=='SKIP');
 function guarded(key,fn,blk){if(touched()){toast('Turnaj už má výsledky – formát a skupiny sa nedajú meniť. Použi Reset turnaja (Formát, úplne dole).');if(blk)blk();return}fn()}
 function changeFormat(update){
- if(formatDraft){update(formatDraft);renderRules();return}
+ if(formatDraft){update(formatDraft);saveDefaults();renderRules();return}
  guarded('format',()=>{if(S.m.length&&!confirm('Zmena formátu zruší neodohraný rozpis. Pokračovať?'))return renderRules();update(S);S.confirmed=false;S.m=[];S.groups=[];S.ko=null;S.draw=null;renderAll()},renderRules)
 }
 function setTournamentFormat(f){if(f!==formatTarget().fmt)changeFormat(t=>t.fmt=f)}
@@ -1276,7 +1310,9 @@ function renderRules(){
  $('presetHint').hidden=!defaults
  $('formatScope').textContent=defaults?'Predvoľby':'Konfigurácia'
  $('formatTitle').textContent=defaults?'Hlavný formát':'Formát & Pravidlá'
- document.querySelector('[onclick="confirmFormat()"]').textContent=defaults?'Uložiť predvoľby':S.m.length?'Späť na turnaj':'Potvrdiť formát'
+ const confirmBtn=document.querySelector('[onclick="confirmFormat()"]')
+ confirmBtn.hidden=defaults
+ confirmBtn.textContent=S.m.length?'Späť na turnaj':'Potvrdiť formát'
  document.querySelectorAll('.format-pill').forEach(p=>p.className='format-pill px-3 py-1.5 rounded-full text-[11px] whitespace-nowrap transition '+(p.dataset.format===target.fmt?'font-semibold bg-white text-black':'font-medium surface-card text-[#8E8E93]'));
  const group=target.fmt==='Skupiny + Play-off',league=target.fmt==='Každý s každým'
  const bronze=r.third!==false
@@ -1376,7 +1412,7 @@ function xlsData(){const t=curT()||{name:'Turnaj',created:Date.now()},sl=slots()
  out.push(['Prehľad',[['Turnaj',t.name],['Šport',SPORTS[t.icon||0]],['Formát',S.fmt],['Vytvorený',new Date(t.created).toLocaleDateString('sk-SK')],['Tímov',S.teams.length],['Hráčov',S.players.length],['Stav',{n:'Nezačatý',p:'Prebieha',d:'Ukončený'}[inf.s]],['Víťaz',inf.champ||'']]]);
  const mr=S.m.filter(m=>m.st!=='BYE'&&m.st!=='SKIP');
  if(mr.length)out.push(['Zápasy',[['Fáza','Čas','Domáci','Skóre D','Skóre H','Hostia','Stav'],...mr.map(m=>[m.stage,sl[m.id].t,tm(m.a),m.st==='UP'?'':m.sa,m.st==='UP'?'':m.sb,tm(m.b),STT[m.st]])]]);
- if(S.groups.length){const tb=[];S.groups.forEach((_,g)=>{tb.push([S.groups.length>1?'Skupina '+'ABCD'[g]:'Tabuľka'],['#','Tím','Z','GF','GA','Rozdiel','Body']);stand(g).forEach((r,i)=>tb.push([i+1,tm(r.t),r.z,r.gf,r.ga,r.gf-r.ga,r.pts]));tb.push([])});out.push(['Tabuľky',tb])}
+ if(S.groups.length){const tb=[];S.groups.forEach((_,g)=>{tb.push([S.groups.length>1?'Skupina '+'ABCD'[g]:'Tabuľka'],['#','Tím','Z','V','R','P','GF','GA','Rozdiel','Body']);stand(g).forEach((r,i)=>tb.push([i+1,tm(r.t),r.z,r.v,r.r,r.p,r.gf,r.ga,r.gf-r.ga,r.pts]));tb.push([])});out.push(['Tabuľky',tb])}
  const ko=S.m.filter(m=>m.ko);
  if(ko.length)out.push(['Play-off',[['Kolo','Domáci','Skóre D','Skóre H','Hostia','Víťaz'],...ko.filter(m=>m.st!=='BYE'&&m.st!=='SKIP').map(m=>[m.stage,tm(m.a),m.st==='UP'?'':m.sa,m.st==='UP'?'':m.sb,tm(m.b),tm(win(m))])]]);
  const cp=p=>(S.caps||[]).includes(p.id)?'C':'';
@@ -1861,18 +1897,21 @@ function podium(){
 
 /* ===== Finále základnej časti + pavúk na celú obrazovku ===== */
 function fcard(m){const wn=win(m),row=(t,s,b)=>`<div class="fc-r${t!=null&&wn===t?' w':''}${b?' b':''}">${crest(t,22)}<span class="fc-n">${t==null?(m.st==='BYE'?'voľno':'Čaká sa'):tn(t)}</span><span class="fc-s">${m.st==='UP'||m.st==='BYE'?'':s}</span></div>`;return `<div class="fc">${row(m.a,m.sa+pn(m,'a'),0)}${row(m.b,m.sb+pn(m,'b'),1)}</div>`}
-function fbrMarkup(){const K=S.m.filter(m=>m.ko),n=Math.log2(S.ko.size);let h='<div class="fbr">';
- for(let r=0;r<n;r++){const fin=r==n-1;h+=`<div class="fcol${fin?' fin':''}" style="--c:${r}"><div class="fcol-h">${K.find(m=>m.r==r).stage}</div><div class="rb2">${K.filter(m=>m.r==r).map(fcard).join('')}</div></div>`;if(!fin)h+=`<div class="fcon" style="--c:${r}"></div>`}
- const th=S.m.find(m=>m.th);return h+'</div>'+(th?`<div class="fth-row"><div class="fcol-h">O 3. miesto</div>${th.st==='SKIP'?'<div class="fth-skip">Nehralo sa</div>':fcard(th)}</div>`:'')}
+function fbrMarkup(){
+ const th=S.m.find(m=>m.th)
+ const bronze=th?`<div class="fth-row"><div class="fcol-h">O 3. miesto</div>${th.st==='SKIP'?'<div class="fth-skip">Nehralo sa</div>':fcard(th)}</div>`:''
+const K=S.m.filter(m=>m.ko),n=Math.log2(S.ko.size);let h='<div class="fbr">';
+ for(let r=0;r<n;r++){const fin=r==n-1;h+=`<div class="fcol${fin?' fin':''}" style="--c:${r}"><div class="fcol-h">${K.find(m=>m.r==r).stage}</div><div class="rb2">${K.filter(m=>m.r==r).map(fcard).join('')}</div>${fin?bronze:''}</div>`;if(!fin)h+=`<div class="fcon" style="--c:${r}"></div>`}
+ return h+'</div>'}
 function finOverlay(){const old=$('finale');if(old)old.remove();const o=document.createElement('div');o.id='finale';$('phoneScreen').appendChild(o);return o}
 function finConfetti(o){const c=['#10b981','#a78bfa','#fbbf24','#f43f5e','#38bdf8'];let h='';for(let i=0;i<44;i++)h+=`<i style="left:${Math.random()*100}%;background:${c[i%5]};animation-delay:${Math.random()*1.8}s;animation-duration:${2.6+Math.random()*2}s"></i>`;const d=document.createElement('div');d.className='fin-conf';d.innerHTML=h;o.appendChild(d)}
 function showGroupFinale(){
  if(!S||!S.ko||finBusy)return;finBusy=true;if(modalOpen)closeMatchModal();
  const adv=S.rules.adv,o=finOverlay();
- const gr=S.groups.map((_,g)=>`<div class="fin-g"><div class="fin-gh">${S.groups.length>1?'Skupina '+'ABCD'[g]:'Tabuľka'}</div>${stand(g).map((x,i)=>`<div class="fin-row${i<adv?' q':''}" style="--i:${g*4+i}"><span class="fp">${i==0?'🥇':i==1?'🥈':i==2?'🥉':i+1}</span><span class="fnm">${tn(x.t)}</span><span class="fz">${x.z} z</span><span class="fsc">${x.gf}:${x.ga}</span><span class="fpts">${x.pts}</span></div>`).join('')}</div>`).join('');
+ const gr=S.groups.map((_,g)=>`<div class="fin-g"><div class="fin-gh">${S.groups.length>1?'Skupina '+'ABCD'[g]:'Tabuľka'}</div>${stand(g).map((x,i)=>`<div class="fin-row${i<adv?' q':''}" style="--i:${g*4+i}"><span class="fp">${i==0?'🥇':i==1?'🥈':i==2?'🥉':i+1}</span><span class="fnm">${tn(x.t)}</span><span class="fz">${x.v}V ${x.r}R ${x.p}P</span><span class="fsc">${x.gf}:${x.ga}</span><span class="fpts">${x.pts}</span></div>`).join('')}</div>`).join('');
  o.innerHTML=`<div class="fin-wrap" id="finS"><div class="fin-kick">Základná časť ukončená</div><div class="fin-h">Konečné poradie</div><div class="fin-groups">${gr}</div><div class="fin-leg">Zelené riadky postupujú do play-off</div><button class="fin-btn" onclick="finNext()">Pavúk play-off ▶</button></div>`;
  finConfetti(o);if(navigator.vibrate)navigator.vibrate([30,40,30])}
-function finBracketHTML(btn){return `<div class="fin-wrap"><div class="fin-kick">Play-off</div><div class="fin-h">Pavúk turnaja</div>${fbrMarkup()}<button class="fin-btn" onclick="${btn[0]}">${btn[1]}</button></div>`}
+function finBracketHTML(btn){return `<div class="fin-wrap bracket-full"><div class="br-head"><div class="fin-h">Pavúk turnaja</div><button class="fin-btn" onclick="${btn[0]}">${btn[1]}</button></div>${fbrMarkup()}</div>`}
 function finNext(){const o=$('finale'),w=$('finS');if(!o||!w)return;w.classList.add('out');
  setTimeout(()=>{const c=o.querySelector('.fin-conf');if(c)c.remove();o.innerHTML=finBracketHTML(['finClose(1)','Zobraziť zápasy ▶']);o.scrollTop=0},420)}
 function showBracketFull(){if(!S||!S.ko)return;finBusy=true;const o=finOverlay();o.innerHTML=finBracketHTML(['finClose(0)','Zavrieť ✕'])}
@@ -2035,9 +2074,16 @@ var PN=null;
 function pn(m,k){return m.pw?` <span class="pn">(${m['p'+k]})</span>`:''}
 function openPen(m){PN={id:m.id,a:0,b:0};const o=document.createElement('div');o.id='penOv';$('phoneScreen').appendChild(o);penDraw()}
 function penDraw(){const m=S.m.find(x=>x.id===PN.id),o=$('penOv');if(!m||!o)return;
- const col=(k,t)=>`<div class="pn-col"><div class="pn-n">${esc(S.teams[t].name)}</div><div class="pn-v">${PN[k]}</div><div class="pn-b"><button onclick="penAdj('${k}',-1)">−</button><button onclick="penAdj('${k}',1)">+</button></div></div>`;
- o.innerHTML=`<div class="pn-t">⚽ Penaltový rozstrel</div><div class="pn-s">Po riadnom čase ${m.sa} : ${m.sb} — zapíš skóre penált</div><div class="pn-row">${col('a',m.a)}<div class="pn-vs">:</div>${col('b',m.b)}</div><div class="pn-btns"><button class="step-btn" onclick="penCancel()">Zrušiť</button><button class="fin-btn2" onclick="penOk()">Potvrdiť víťaza</button></div>`}
-function penAdj(k,d){if(!PN)return;PN[k]=Math.max(0,PN[k]+d);penDraw()}
+ const col=(k,t)=>`<div class="pn-col"><div class="pn-n">${esc(S.teams[t].name)}</div><button class="pn-v" onclick="penTap('${k}')" aria-label="Penalty – ${esc(S.teams[t].name)}">${PN[k]}</button></div>`;
+ o.innerHTML=`<div class="pn-t">⚽ Penaltový rozstrel</div><div class="pn-s">Po riadnom čase ${m.sa} : ${m.sb} · 1 ťuk pridá, 2 ťuky odoberú</div><div class="pn-row">${col('a',m.a)}<div class="pn-vs">:</div>${col('b',m.b)}</div><div class="pn-btns"><button class="step-btn" onclick="penCancel()">Zrušiť</button><button class="fin-btn2" onclick="penOk()">Potvrdiť víťaza</button></div>`}
+function penTap(k){
+ if(!PN)return
+ const now=Date.now(),double=PN.last===k&&now-PN.time<380
+ PN.last=double?null:k
+ PN.time=now
+ PN[k]=Math.max(0,PN[k]+(double?-2:1))
+ $('penOv').querySelectorAll('.pn-v')[k==='a'?0:1].textContent=PN[k]
+}
 function penCancel(){const o=$('penOv');if(o)o.remove();PN=null}
 function penOk(){if(!PN)return;if(PN.a===PN.b)return toast('V rozstrele musí niekto vyhrať');const m=S.m.find(x=>x.id===PN.id);if(!m)return penCancel();
  m.pa=PN.a;m.pb=PN.b;m.pw=PN.a>PN.b?'A':'B';m.st='FIN';m.tl=tmLeft(m);m.t0=0;penCancel();closeMatchModal();renderAll();afterResult(m)}
