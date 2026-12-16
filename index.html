@@ -400,7 +400,8 @@ input[type="range"].rng::-moz-range-thumb{width:28px;height:28px;border-radius:5
 #tpDialog{width:min(430px,94vw);max-height:85dvh;margin:auto;padding:20px;background:#17171b;border:1px solid #ffffff20;border-radius:22px;color:white;font-size:14px;overflow:auto;overscroll-behavior:contain}
 #tpDialog::backdrop{background:#000b;backdrop-filter:blur(5px)}
 .tp-logo{display:inline-grid;place-items:center;vertical-align:middle;flex-shrink:0;background:#14141a;color:white;font-size:calc(var(--sz)*.36);font-weight:800;line-height:1;width:var(--sz);height:var(--sz);border:2px solid var(--club);border-radius:34%;box-shadow:inset 0 -4px var(--club);overflow:hidden}
-.tp-logo:empty{background:var(--club);box-shadow:inset 0 -3px rgba(0,0,0,.12)}
+.tp-logo:has(.tp-shield){background:transparent;border:0;border-radius:0;box-shadow:none;color:var(--club)}
+.tp-shield{width:100%;height:100%}
 .tp-logo img{width:100%;height:100%;object-fit:contain}
 .tp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,43%),1fr));gap:10px;width:min(100%,1000px);overflow:auto;align-items:start}
 .tp-squad,.tp-next{background:#19191e;border-radius:14px;padding:12px;font-size:13px;font-weight:600;overflow-wrap:anywhere}
@@ -459,6 +460,22 @@ input[type="range"].rng::-moz-range-thumb{width:28px;height:28px;border-radius:5
 </style>
 </head>
 <body>
+<svg aria-hidden="true" width="0" height="0" style="position:absolute">
+ <defs>
+  <pattern id="tpWeave" width="5" height="5" patternUnits="userSpaceOnUse">
+   <path d="M-1 1L1 -1M0 5L5 0M4 6L6 4" stroke="#fff" stroke-opacity=".14" stroke-width="1.5"/>
+  </pattern>
+  <symbol id="tpShield" viewBox="0 0 96 96">
+   <path fill="#242830" stroke="#a1a8b2" stroke-width="4" d="M48 4Q68 13 87 13V38Q87 74 48 92Q9 74 9 38V13Q28 13 48 4Z"/>
+   <path fill="currentColor" d="M48 10Q66 18 81 18V38Q81 69 48 85Q15 69 15 38V18Q30 18 48 10Z"/>
+   <path fill="#151820" fill-opacity=".72" d="M48 10Q66 18 81 18V38Q81 69 48 85Q15 69 15 38V18Q30 18 48 10Z"/>
+   <path fill="url(#tpWeave)" stroke="#d4d7dc" stroke-width="2.2" stroke-dasharray="4 3" d="M48 12Q65 19 79 20V38Q79 67 48 83Q17 67 17 38V20Q31 19 48 12Z"/>
+   <circle cx="48" cy="45" r="21" fill="#e1e4e9" stroke="#191d25" stroke-width="3"/>
+   <path fill="#272c36" d="M48 36L57 42L54 52H42L39 42ZM40 26L48 31L56 26ZM28 43L35 39L33 32ZM68 43L61 39L63 32ZM31 57L39 56L42 65ZM65 57L57 56L54 65Z"/>
+   <path fill="none" stroke="#272c36" stroke-width="2.5" d="M48 29V38M33 38L41 43M63 38L55 43M38 58L43 51M58 58L53 51"/>
+  </symbol>
+ </defs>
+</svg>
 
 <div class="phone-wrapper">
     <!-- Smartphone Device -->
@@ -797,7 +814,7 @@ input[type="range"].rng::-moz-range-thumb{width:28px;height:28px;border-radius:5
 <div class="tournament-only surface-card rounded-2xl p-3.5 space-y-2.5"><div class="text-xs font-semibold text-white">Záloha a export</div><div class="grid grid-cols-2 gap-2.5"><button onclick="openPw('backup')" class="py-2 rounded-xl bg-[#27272C] text-white text-xs font-semibold">💾 Záloha dát</button><button onclick="exportXlsx()" class="py-2 rounded-xl bg-[#27272C] text-white text-xs font-semibold">📊 Export do Excelu</button></div></div>
 <div class="tournament-only surface-card rounded-2xl p-3.5 grid grid-cols-2 gap-2.5"><button onclick="resetData(0)" class="py-2 rounded-xl bg-[#27272C] text-white text-xs font-semibold">Skúšobné dáta</button><button onclick="resetTournament()" class="py-2 rounded-xl bg-[#27272C] text-rose-400 text-xs font-semibold">Reset turnaja</button></div>
 <p class="tournament-only text-xs text-zinc-400">Reset odstráni výsledky a štatistiky. Hráči, tímy a nastavenia ostanú. Vyžaduje heslo.</p>
-<footer class="text-center text-xs text-zinc-500 py-4" style="grid-column:1/-1">TurnajPro · v42</footer>
+<footer class="text-center text-xs text-zinc-500 py-4" style="grid-column:1/-1">TurnajPro · v43</footer>
             
 </div>
 
@@ -1816,11 +1833,12 @@ function clubColor(i){
  const c=S.teams[i]?.color
  return /^#[0-9a-f]{6}$/i.test(c)?c:['#10b981','#0089b6','#f43f5e','#f59e0b','#a78bfa','#f472b6','#22d3ee','#a3e635'][i%8]||'#52525b'
 }
+function defaultCrest(){return '<svg class="tp-shield" aria-hidden="true" viewBox="0 0 96 96"><use href="#tpShield"/></svg>'}
 function crest(i,size=25){
  const t=S.teams[i]
  if(!t)return ''
- const logo=/^data:image\/(png|jpeg|webp);base64,/.test(t.logo)?`<img alt="" src="${esc(t.logo)}">`:''
- return `<span class="tp-logo" style="--club:${clubColor(i)};--sz:${size}px">${logo}</span>`
+ const logo=/^data:image\/(png|jpeg|webp);base64,/.test(t.logo)?`<img alt="" src="${esc(t.logo)}">`:defaultCrest()
+ return `<span class="tp-logo" style="--club:${t.color||t.logo?clubColor(i):'#838996'};--sz:${size}px">${logo}</span>`
 }
 function teamDialog(title,html){
  $('tpDialog')?.remove()
@@ -1868,7 +1886,7 @@ const clubGallery=[
 function editClub(i){
  if(S.locked)return toast('Turnaj je zamknutý')
  const t=S.teams[i],state=S
- const d=teamDialog(t.name,`<label class="tp-line">Farba tímu<input type="color" value="${clubColor(i)}" id="clubColor"></label>
+ const d=teamDialog(t.name,`<label class="tp-line">Farba tímu<input type="color" value="${t.color||t.logo?clubColor(i):'#838996'}" id="clubColor"></label>
  <div class="tp-line"><span id="clubPreview">${crest(i,58)}</span><label class="tp-btn">Nahrať logo<input type="file" id="clubFile" accept="image/png,image/jpeg,image/webp" hidden></label><button class="tp-btn" id="removeClubLogo">Odobrať</button></div>
  <details id="clubPicker"><summary class="tp-btn cursor-pointer">Klubové logá · ${clubGallery.length}</summary>
  <p id="clubInfo">Logá 2026/27 od <a href="https://www.footylogos.com/" target="_blank" rel="noopener noreferrer">FootyLogos.com</a>. Práva na znaky patria ich vlastníkom.</p>
@@ -1903,7 +1921,7 @@ function editClub(i){
  }
  const submit=$('saveClub'),status=$('clubStatus'),preview=$('clubPreview')
  document.getElementById('clubColor').oninput=e=>preview.firstElementChild.style.setProperty('--club',e.target.value)
- $('removeClubLogo').onclick=()=>{revision++;chooseClub(null);logo=null;preview.querySelector('.tp-logo').replaceChildren();submit.disabled=false;status.textContent='';$('clubFile').value=''}
+ $('removeClubLogo').onclick=()=>{revision++;chooseClub(null);logo=null;preview.querySelector('.tp-logo').innerHTML=defaultCrest();preview.firstElementChild.style.setProperty('--club',$('clubColor').value);submit.disabled=false;status.textContent='';$('clubFile').value=''}
  $('clubFile').onchange=async e=>{
   const file=e.target.files[0];if(!file)return
   const token=++revision,url=URL.createObjectURL(file)
